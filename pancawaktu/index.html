@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>if(!/\/$/.test(location.pathname))location.replace(location.pathname+'/'+location.search+location.hash)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="pancawaktu-versi" content="20261128.darurat27">
+<meta name="pancawaktu-versi" content="20261128.darurat28">
 <meta name="robots" content="noindex">
 <title>PancaWaktu · Masjid Kampung Sungai Lang Baru</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -173,6 +173,12 @@ body.modPenuh #biasa{opacity:0}
 var TETAPAN = {
   API: 'https://apiwaktusolatsgr03.vercel.app/api/waktu-solat',
   MANIFEST: '/tv/manifest.json',
+  BEEP: false,                                                      // beep 3 kali (corak mySolatime); dihidupkan melalui susunan.json "beep": true (mini PC sahaja)
+  BEEP_KUAT: 0.8,
+  BEEP_ULANG: 3,                                                    // fail beep (3 beep) dimainkan 3 kali berturut-turut (Adib 28 Nov); susunan.json "beepUlang"
+  BEEP_JARAK: 0.35,                                                 // saat senyap antara ulangan
+  BEEP_FAIL: 'bunyi/beep.mp3',                                      // bunyi beep (3 beep, dipotong daripada alarm-clock-beep freesound); gagal dimuat = bunyi sintesis                                                   // 0.1–1 (susunan.json "beepKuat")
+  BEEP_SAAT: 10,                                                    // beep 10 saat sebelum masuk waktu & sebelum iqamah tamat
   AZAN_SAAT: 60,                                                    // skrin "Sebentar lagi azan" (Syuruk tiada)
   IQAMAH_MINIT: { subuh: 12, zohor: 12, asar: 10, maghrib: 10, isyak: 10 },
   SOLAT_MINIT: 15,
@@ -287,33 +293,91 @@ var jadualBina = {};
 function jadual(k) {
   if (jadualBina[k]) return jadualBina[k];
   var r = hari(k); if (!r) return null;
-  var jumaat = new Date(Date.parse(k + 'T12:00:00+08:00') + MY).getUTCDay() === 5, seg = [];
+  var jumaat = new Date(Date.parse(k + 'T12:00:00+08:00') + MY).getUTCDay() === 5, seg = [], beep = [], B = TETAPAN.BEEP_SAAT * 1000;
   LIMA.forEach(function (w) {
     if (!r[w]) return;
     var T = pada(k, r[w]);
-    if (jumaat && w === 'zohor') {
+    beep.push(T - B);   // sebelum azan (semua waktu, termasuk Jumaat)
+    if (jumaat && w === 'zohor') {   // Jumaat: tiada beep sebelum khutbah (Adib 27 Nov: bilal serah tongkat & azan kedua)
       var K = TETAPAN.JUMAAT.khutbahMinit * MIN;
       seg.push({ mod: 'azan', w: 'jumaat', a: T - TETAPAN.AZAN_SAAT * 1000, b: T });
       seg.push({ mod: 'khutbah', w: 'jumaat', a: T, b: T + K });
       seg.push({ mod: 'solat', w: 'jumaat', a: T + K, b: T + K + TETAPAN.JUMAAT.solatMinit * MIN });
     } else {
       var I = (TETAPAN.IQAMAH_MINIT[w] || 10) * MIN;
+      beep.push(T + I - B);   // sebelum iqamah tamat
       if (TETAPAN.AZAN_SAAT > 0) seg.push({ mod: 'azan', w: w, a: T - TETAPAN.AZAN_SAAT * 1000, b: T });
       seg.push({ mod: 'iqamah', w: w, a: T, b: T + I });
       seg.push({ mod: 'solat', w: w, a: T + I, b: T + I + TETAPAN.SOLAT_MINIT * MIN });
     }
   });
+  if (r.syuruk) beep.push(pada(k, r.syuruk) - B);   // Syuruk juga ada beep (Adib 27 Nov)
   if (r.syuruk && TETAPAN.ISYRAQ) {
     var Is = pada(k, r.syuruk) + TETAPAN.ISYRAQ.selepasSyurukMinit * MIN;
     seg.push({ mod: 'isyraq', w: 'isyraq', a: Is - TETAPAN.ISYRAQ.tempohMinit * MIN, b: Is });
   }
-  var o = { r: r, jumaat: jumaat, seg: seg };
+  var o = { r: r, jumaat: jumaat, seg: seg, beep: beep };
   jadualBina[k] = o; return o;
 }
 function segmenKini(t) {
   var k = kunci(t), j = jadual(k); if (!j) return null;
   for (var i = 0; i < j.seg.length; i++) if (t >= j.seg[i].a && t < j.seg[i].b) return j.seg[i];
   return null;
+}
+/* ══ BEEP (darurat28): beep beep beep, 10 saat sebelum masuk waktu & sebelum iqamah tamat ══
+   Dimatikan secara lalai. Hidupkan di mini PC sahaja: susunan.json "beep": true, dan shortcut kiosk
+   Chrome dengan --autoplay-policy=no-user-gesture-required (jika tidak, Chrome menyekat bunyi). */
+var bunyiCtx = null, dahBeep = {}, beepLog = [], bufBeep = null, muatBeepCuba = false;
+function konteksBunyi() {
+  var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+  if (!bunyiCtx) bunyiCtx = new AC();
+  return bunyiCtx;
+}
+function muatBeep() {   // muat fail beep sekali ke ingatan (dipanggil bila beep dihidupkan / ?ujibunyi)
+  if (bufBeep || muatBeepCuba || !TETAPAN.BEEP_FAIL) return;
+  var c = konteksBunyi(); if (!c) return;
+  muatBeepCuba = true;
+  fetch(TETAPAN.BEEP_FAIL).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+    .then(function (ab) { return new Promise(function (ok, gagal) { c.decodeAudioData(ab, ok, gagal); }); })
+    .then(function (b) { bufBeep = b; })
+    .catch(function () { muatBeepCuba = false; });   // cuba lagi kemudian; sementara itu bunyi sintesis
+}
+function mainBeep(sebab) {
+  beepLog.push({ t: kini(), sebab: sebab || '', jenis: bufBeep ? 'fail' : 'sintesis' });
+  try {
+    if (!konteksBunyi()) { status.bunyiDisekat = true; return; }
+    var go = function () {
+      status.bunyiDisekat = bunyiCtx.state !== 'running';
+      var c = bunyiCtx, t0 = c.currentTime + 0.05, kuat = Math.max(0.05, Math.min(1, +TETAPAN.BEEP_KUAT || 0.8));
+      if (bufBeep) {   // fail beep.mp3 (3 beep)
+        var ul = Math.max(1, Math.min(5, Math.round(+TETAPAN.BEEP_ULANG || 1))), gb = c.createGain();
+        gb.gain.value = kuat; gb.connect(c.destination);
+        for (var u = 0; u < ul; u++) {
+          var sb = c.createBufferSource(); sb.buffer = bufBeep; sb.connect(gb);
+          sb.start(t0 + u * (bufBeep.duration + (+TETAPAN.BEEP_JARAK || 0.35)));
+        }
+        return;
+      }
+      for (var i = 0; i < 3; i++) {
+        var a = t0 + i * 0.35, o = c.createOscillator(), g = c.createGain();
+        o.type = 'sine'; o.frequency.value = 1000;
+        g.gain.setValueAtTime(0.0001, a); g.gain.exponentialRampToValueAtTime(kuat, a + 0.01);
+        g.gain.setValueAtTime(kuat, a + 0.18); g.gain.exponentialRampToValueAtTime(0.0001, a + 0.2);
+        o.connect(g); g.connect(c.destination); o.start(a); o.stop(a + 0.22);
+      }
+    };
+    if (bunyiCtx.state === 'running') return go();
+    // Chrome tanpa --autoplay-policy: resume() boleh tergantung selama-lamanya → tandakan disekat selepas 1.5 s
+    var siap = false, tamat = setTimeout(function () { if (!siap) status.bunyiDisekat = true; }, 1500);
+    if (bunyiCtx.resume) bunyiCtx.resume().then(function () { siap = true; clearTimeout(tamat); go(); }, function () { status.bunyiDisekat = true; });
+  } catch (e) { status.bunyiDisekat = true; }
+}
+function semakBeep(t, j) {
+  if (!TETAPAN.BEEP || !j || !j.beep) return;
+  for (var i = 0; i < j.beep.length; i++) {
+    var ev = j.beep[i];
+    if (t >= ev && t < ev + 5000 && !dahBeep[ev]) { dahBeep[ev] = 1; mainBeep(new Date(ev + MY).toISOString().slice(11, 19)); }
+  }
 }
 function seterusnya(t) {
   var k = kunci(t), j = jadual(k); if (!j) return null;
@@ -391,6 +455,10 @@ function terapSusunan(j) {
   if (typeof j.zikirHarian === 'string') TETAPAN.HARIAN_KEDUDUKAN = j.zikirHarian;
   if (Array.isArray(j.giliran)) TETAPAN.GILIRAN = j.giliran.filter(function (k) { return typeof k === 'string' && /^\d\d-\d\d$/.test(k); });
   TETAPAN.INFAQ = j.infaq && (j.infaq.akaun || j.infaq.qr) ? j.infaq : null;
+  TETAPAN.BEEP = j.beep === true;   // mesti true secara jelas; tiada medan = senyap
+  if (TETAPAN.BEEP) muatBeep();
+  if (typeof j.beepKuat === 'number') TETAPAN.BEEP_KUAT = j.beepKuat;
+  if (typeof j.beepUlang === 'number') TETAPAN.BEEP_ULANG = j.beepUlang;
   terapInfaq();
   if (!q.get('lebar')) terapLebar(j.lebarPoster || 1296);
   if (Array.isArray(j.video)) TETAPAN.VIDEO = j.video.filter(function (v) { return v && v.fail; }).map(function (v) {
@@ -531,6 +599,7 @@ function muatJalur() {
 var akhirMod = '';
 function detik() {
   var t = kini(), p = bahagian(t), k = kunci(t), j = jadual(k), sg = segmenKini(t), nx = seterusnya(t);
+  semakBeep(t, j);
 
   // Jam & tarikh
   set('jamHM', (p.h % 12 || 12) + ':' + pad(p.mi)); set('jamS', pad(p.s));
@@ -594,6 +663,7 @@ function kaki(t) {
   if (status.susunanGagal) amaran.push('susunan.json rosak (guna simpanan)');
   if (status.manifestGagal) amaran.push('Manifest gagal (simpanan ' + umur(status.manifest) + ')');
   if (ujiMula !== null) amaran.push('MOD UJI ×' + laju);
+  if (TETAPAN.BEEP && status.bunyiDisekat) amaran.push('Beep disekat Chrome (semak shortcut kiosk)');
   set('kakiKiri', src);
   // Versi tidak dipapar (ada dalam meta pancawaktu-versi). Amaran muncul di sebelah sumber hanya bila ada masalah.
   // 2 minit pertama selepas dimuat: papar versi, supaya Adib tahu TV dah ambil index.html baru (juga melalui remote)
@@ -686,7 +756,9 @@ gelung();
 
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(function () {});
 
-window.PancaWaktu = { TETAPAN: TETAPAN, jadual: jadual, kini: kini, status: status, semakVersi: semakVersi, versi: VERSI, video: function () { return Object.keys(blobVideo); } };
+// ?ujibunyi : main beep sekali 3 saat selepas dimuat (uji kuat bunyi di dewan), walaupun beep dimatikan
+if (/[?&]ujibunyi\b/.test(location.search)) { muatBeep(); setTimeout(function () { mainBeep('uji'); }, 3000); }
+window.PancaWaktu = { TETAPAN: TETAPAN, jadual: jadual, kini: kini, status: status, semakVersi: semakVersi, versi: VERSI, beepLog: beepLog, mainBeep: mainBeep, video: function () { return Object.keys(blobVideo); } };
 })();
 </script>
 </body>
