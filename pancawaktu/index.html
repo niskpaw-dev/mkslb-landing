@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>if(!/\/$/.test(location.pathname))location.replace(location.pathname+'/'+location.search+location.hash)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="pancawaktu-versi" content="20261128.darurat28">
+<meta name="pancawaktu-versi" content="20261129.suis1">
 <meta name="robots" content="noindex">
 <title>PancaWaktu · Masjid Kampung Sungai Lang Baru</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -119,6 +119,11 @@ body.modPenuh #biasa{opacity:0}
 #penuh[data-mod=solat] .besar,#penuh[data-mod=khutbah] .besar{display:none}
 #penuh[data-mod=khutbah] .tajuk .n{font-size:170px}
 
+/* ── Siaran langsung (suis TV, 29 Nov): VDO.Ninja skrin penuh di atas segalanya ── */
+#siaran{position:fixed;inset:0;background:#000;z-index:50;opacity:0;pointer-events:none;transition:opacity .5s}
+body.modSiaran #siaran{opacity:1}
+#siaran iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+
 @keyframes denyut{0%,100%{opacity:1}50%{opacity:.45}}
 @keyframes denyutLatar{0%,100%{background:var(--emas-tegas)}50%{background:#B8962E}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -163,6 +168,7 @@ body.modPenuh #biasa{opacity:0}
 
   <div id="kaki"><span id="kakiKiri"></span><span id="kakiKanan"></span></div>
 </div>
+<div id="siaran" aria-hidden="true"></div>
 
 <script>
 (function () {
@@ -535,6 +541,84 @@ function kemaskiniSlaid(t, sg) {
 }
 setInterval(function () { var now = Date.now(); for (var u in rosak) if (now - rosak[u] > 10 * MIN) delete rosak[u]; }, MIN);
 
+/* ══ SUIS TV (langkah 4, 29 Nov): siaran langsung VDO.Ninja ikut isyarat Worker suis-tv-mkslb ══
+   Tidak aktif langsung selagi ID VDO.Ninja belum diberi pada peranti ini (?vdo=ID sekali; disimpan dalam peranti,
+   TIDAK dalam kod kerana repo ini awam). Selepas itu PancaWaktu ikut isyarat hanya bila MOD Worker = "aktif".
+   ?suis=uji : dengar isyarat walaupun MOD = "bayang" (tetingkap ujian di tablet/PC; jangan guna pada TV).
+   ?vdo=     : (kosong) buang ID dari peranti ini.
+   Peraturan:
+   • Siaran dipapar bila isyarat Siaran aktif (Virtual Camera hidup / butang telefon).
+   • Siaran menang semasa azan, iqamah dan khutbah (sama seperti rutin sekarang); hanya skrin SOLAT mengatasi siaran.
+   • Jumaat: isyarat Solat (adegan SOLAT VIEW / butang telefon) → skrin solat 15 minit mulai saat itu, kemudian slaid.
+     Siaran yang masih hidup selepas itu (wirid/doa) tidak dipapar semula; perlu isyarat Siaran baharu. Batal = tarik balik.
+   • Isyarat Siaran lebih lama daripada MAKS_MINIT diabaikan (Virtual Camera terlupa dimatikan).
+   • Status tidak dapat dibaca > 15 saat → kembali ke paparan biasa. Skrin tidak pernah tergantung pada siaran mati. */
+var SUIS = {
+  STATUS: ['https://suis-tv-mkslb.madib-wasit.workers.dev/status', '/suis-tv/status'],   // kedua: melalui Vercel (sandaran)
+  SELANG: 3000, BASI: 15000, MAKS_MINIT: 180,
+  MASUK_SAAT: 4,          // iframe dimuat dahulu, dipapar selepas 4 s (elak skrin hitam semasa VDO.Ninja bersambung)
+  LEPAS_MINIT: 2,         // iframe dibuang 2 minit selepas siaran tamat (jimat CPU PC OBS)
+  SOLAT_JUMAAT: { sebelumMinit: 30, selepasMinit: 120 }   // isyarat solat Jumaat sah dalam julat ini dari waktu Zohor
+};
+var suisUji = q.get('suis') === 'uji';
+var vdoId = (function () {
+  if (q.has('vdo')) { var v = (q.get('vdo') || '').trim(); if (v && !/^[\w-]{1,64}$/.test(v)) v = ''; tulis('vdo', v || null); return v; }
+  return baca('vdo') || '';
+})();
+var suisS = null, suisPada = 0, suisIdx = 0, siaranDipapar = false, iframeSejak = 0, tidakMahuSejak = 0;
+function suisHidup() { return !!vdoId; }
+function suisBaru() { return suisS && Date.now() - suisPada < SUIS.BASI; }
+function tinjauSuis() {
+  if (!suisHidup()) return;
+  var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, 4000) : 0;
+  fetch(SUIS.STATUS[suisIdx] + '?t=' + Date.now(), { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (j) { if (!j || !j.siaran) throw new Error('format'); suisS = j; suisPada = Date.now(); })
+    .catch(function () { suisIdx = (suisIdx + 1) % SUIS.STATUS.length; })   // cuba jalan satu lagi pada tinjauan seterusnya
+    .then(function () { clearTimeout(tm); setTimeout(tinjauSuis, SUIS.SELANG); });
+}
+function suisDengar() { return suisHidup() && suisBaru() && (suisS.mod === 'aktif' || suisUji); }
+// Isyarat solat Jumaat yang sah hari ini (null jika tiada)
+function solatJumaat(t, j) {
+  if (!suisDengar() || !j || !j.jumaat || !suisS.solat || !j.r.zohor) return null;
+  var at = suisS.solat.at, Z = pada(kunci(t), j.r.zohor);
+  if (kunci(at) !== kunci(t) || at < Z - SUIS.SOLAT_JUMAAT.sebelumMinit * MIN || at > Z + SUIS.SOLAT_JUMAAT.selepasMinit * MIN) return null;
+  return at;
+}
+// Jumaat: isyarat solat menggantikan segmen khutbah/solat berjadual
+function segmenSuis(t, j, sg) {
+  var at = solatJumaat(t, j);
+  if (at === null) return sg;
+  if (t >= at && t < at + TETAPAN.JUMAAT.solatMinit * MIN) return { mod: 'solat', w: 'jumaat', a: at, b: at + TETAPAN.JUMAAT.solatMinit * MIN };
+  return sg && sg.w === 'jumaat' && sg.mod !== 'azan' && t >= at ? null : sg;   // selepas skrin solat isyarat: slaid, bukan solat berjadual
+}
+function mahuSiaran(t, j, sg) {
+  if (!suisDengar()) return false;
+  var s = suisS.siaran;
+  if (!s || !s.aktif || !s.sejak || Date.now() - s.sejak > SUIS.MAKS_MINIT * MIN) return false;
+  var at = solatJumaat(t, j);
+  if (at !== null && at >= s.sejak) return false;          // Jumaat: selepas isyarat solat, siaran lama tidak naik semula
+  if (sg && sg.mod === 'solat') return false;              // skrin solat sentiasa menang
+  return true;
+}
+function kemaskiniSiaran(t, j, sg) {
+  var mahu = mahuSiaran(t, j, sg), kotak = $('siaran'), ifr = kotak.firstChild, now = Date.now();
+  if (mahu) {
+    tidakMahuSejak = 0;
+    if (!ifr) {
+      ifr = document.createElement('iframe');
+      ifr.allow = 'autoplay; fullscreen';
+      ifr.src = 'https://vdo.ninja/v16/?view=' + encodeURIComponent(vdoId) + '&cleanoutput&noaudio';
+      kotak.appendChild(ifr); iframeSejak = now;
+    }
+  } else if (ifr) {
+    if (!tidakMahuSejak) tidakMahuSejak = now;
+    if (now - tidakMahuSejak > SUIS.LEPAS_MINIT * MIN) { kotak.removeChild(ifr); ifr = null; }
+  }
+  var papar = mahu && !!ifr && now - iframeSejak >= SUIS.MASUK_SAAT * 1000;
+  if (papar !== siaranDipapar) { siaranDipapar = papar; document.body.classList.toggle('modSiaran', papar); kotak.setAttribute('aria-hidden', papar ? 'false' : 'true'); }
+}
+
 /* Tiada bunyi: PancaWaktu senyap sepenuhnya (keputusan Adib 26 Nov; PC ini juga PC live OBS). */
 
 /* ══ LUKIS ══ */
@@ -598,7 +682,7 @@ function muatJalur() {
 
 var akhirMod = '';
 function detik() {
-  var t = kini(), p = bahagian(t), k = kunci(t), j = jadual(k), sg = segmenKini(t), nx = seterusnya(t);
+  var t = kini(), p = bahagian(t), k = kunci(t), j = jadual(k), sg = segmenSuis(t, j, segmenKini(t)), nx = seterusnya(t);
   semakBeep(t, j);
 
   // Jam & tarikh
@@ -648,7 +732,8 @@ function detik() {
   }
   akhirMod = sg ? sg.mod : '';
 
-  kemaskiniSlaid(t, sg);
+  kemaskiniSiaran(t, j, sg);
+  kemaskiniSlaid(t, sg || (siaranDipapar ? { mod: 'siaran' } : null));   // video dijeda semasa siaran
   kaki(t);
   muatSemulaHarian(t, sg);
 }
@@ -664,6 +749,9 @@ function kaki(t) {
   if (status.manifestGagal) amaran.push('Manifest gagal (simpanan ' + umur(status.manifest) + ')');
   if (ujiMula !== null) amaran.push('MOD UJI ×' + laju);
   if (TETAPAN.BEEP && status.bunyiDisekat) amaran.push('Beep disekat Chrome (semak shortcut kiosk)');
+  if (suisHidup() && !suisBaru() && Date.now() - dimuatPada > SUIS.BASI) amaran.push('Suis TV: status tidak dapat dibaca');
+  if (suisUji) amaran.push('SUIS UJI');
+  if (suisHidup() && Date.now() - dimuatPada < 2 * MIN) amaran.push('Suis TV: ' + (suisS ? suisS.mod : '…'));
   set('kakiKiri', src);
   // Versi tidak dipapar (ada dalam meta pancawaktu-versi). Amaran muncul di sebelah sumber hanya bila ada masalah.
   // 2 minit pertama selepas dimuat: papar versi, supaya Adib tahu TV dah ambil index.html baru (juga melalui remote)
@@ -690,7 +778,7 @@ function semakVersi() {
     .then(function (html) {
       var m = /name="pancawaktu-versi" content="([^"]+)"/.exec(html || ''); if (!m || m[1] === VERSI) return;
       var t = kini(), nx = seterusnya(t);
-      if (segmenKini(t) || (nx && nx.T - t < 3 * MIN)) return;           // cuba lagi pada semakan seterusnya
+      if (segmenKini(t) || siaranDipapar || (nx && nx.T - t < 3 * MIN)) return;           // cuba lagi pada semakan seterusnya
       var cuba = baca('cubaVersi');
       if (cuba && cuba.v === m[1] && Date.now() - cuba.pada < 30 * MIN) return;  // elak gelung jika CDN lambat
       tulis('cubaVersi', { v: m[1], pada: Date.now() });
@@ -753,12 +841,13 @@ setInterval(function () { var k = kunci(kini()); if (k !== kunciHari) { if (kunc
 addEventListener('online', function () { segarkanAPI(); segarkanManifest(); segarkanSusunan(); });
 function gelung() { try { detik(); } catch (e) { console.error(e); } setTimeout(gelung, 1000 - (Date.now() % 1000) + 5); }
 gelung();
+tinjauSuis();
 
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(function () {});
 
 // ?ujibunyi : main beep sekali 3 saat selepas dimuat (uji kuat bunyi di dewan), walaupun beep dimatikan
 if (/[?&]ujibunyi\b/.test(location.search)) { muatBeep(); setTimeout(function () { mainBeep('uji'); }, 3000); }
-window.PancaWaktu = { TETAPAN: TETAPAN, jadual: jadual, kini: kini, status: status, semakVersi: semakVersi, versi: VERSI, beepLog: beepLog, mainBeep: mainBeep, video: function () { return Object.keys(blobVideo); } };
+window.PancaWaktu = { TETAPAN: TETAPAN, jadual: jadual, kini: kini, status: status, semakVersi: semakVersi, versi: VERSI, beepLog: beepLog, mainBeep: mainBeep, video: function () { return Object.keys(blobVideo); }, suis: function () { return { vdo: !!vdoId, uji: suisUji, status: suisS, baru: suisBaru(), dipapar: siaranDipapar }; } };
 })();
 </script>
 </body>
