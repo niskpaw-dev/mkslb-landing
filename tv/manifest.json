@@ -1,6 +1,6 @@
 {
  "v": 1,
- "dikemaskini": "2026-11-28T04:37:17.551Z",
+ "dikemaskini": "2026-11-28T13:29:43.549Z",
  "folder": "C:\\mysolatime\\17playlist\\0UMUM",
  "slaid": [
   {
@@ -124,14 +124,6 @@
    "tajuk": "tauliah - aziz"
   },
   {
-   "fail": "10-30-mkslb-20261128-1-tauliah-aziz-164uog.jpg",
-   "url": "https://masjidkslb.com/tv/10-30-mkslb-20261128-1-tauliah-aziz-164uog.jpg",
-   "mula": "2026-11-28",
-   "tamat": "2027-12-31",
-   "tamatJam": "",
-   "tajuk": "tauliah - aziz"
-  },
-  {
    "fail": "10-30-mkslb-20261128-1-tauliah-hazren-60r6mu.jpg",
    "url": "https://masjidkslb.com/tv/10-30-mkslb-20261128-1-tauliah-hazren-60r6mu.jpg",
    "mula": "2026-11-28",
@@ -154,6 +146,14 @@
    "tamat": "2028-06-30",
    "tamatJam": "",
    "tajuk": "tauliah - wahidan"
+  },
+  {
+   "fail": "10-30-mkslb-20261128-1-tauliah-zainal-1vlhs4.jpg",
+   "url": "https://masjidkslb.com/tv/10-30-mkslb-20261128-1-tauliah-zainal-1vlhs4.jpg",
+   "mula": "2026-11-28",
+   "tamat": "2028-12-31",
+   "tamatJam": "",
+   "tajuk": "tauliah - zainal"
   }
  ]
 }
