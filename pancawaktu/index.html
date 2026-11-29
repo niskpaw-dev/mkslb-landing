@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>if(!/\/$/.test(location.pathname))location.replace(location.pathname+'/'+location.search+location.hash)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="pancawaktu-versi" content="20261129.suis1">
+<meta name="pancawaktu-versi" content="20261129.suis2">
 <meta name="robots" content="noindex">
 <title>PancaWaktu · Masjid Kampung Sungai Lang Baru</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -548,7 +548,8 @@ setInterval(function () { var now = Date.now(); for (var u in rosak) if (now - r
    ?vdo=     : (kosong) buang ID dari peranti ini.
    Peraturan:
    • Siaran dipapar bila isyarat Siaran aktif (Virtual Camera hidup / butang telefon).
-   • Siaran menang semasa azan, iqamah dan khutbah (sama seperti rutin sekarang); hanya skrin SOLAT mengatasi siaran.
+   • Siaran menang selagi isyarat Siaran aktif, termasuk semasa azan, iqamah, khutbah dan skrin solat (pilihan B, Adib 29 Nov:
+     TV ruang muslimat perlu terus papar kuliah yang melepasi iqamah). Skrin solat keluar bila Virtual Camera dimatikan.
    • Jumaat: isyarat Solat (adegan SOLAT VIEW / butang telefon) → skrin solat 15 minit mulai saat itu, kemudian slaid.
      Siaran yang masih hidup selepas itu (wirid/doa) tidak dipapar semula; perlu isyarat Siaran baharu. Batal = tarik balik.
    • Isyarat Siaran lebih lama daripada MAKS_MINIT diabaikan (Virtual Camera terlupa dimatikan).
@@ -598,7 +599,6 @@ function mahuSiaran(t, j, sg) {
   if (!s || !s.aktif || !s.sejak || Date.now() - s.sejak > SUIS.MAKS_MINIT * MIN) return false;
   var at = solatJumaat(t, j);
   if (at !== null && at >= s.sejak) return false;          // Jumaat: selepas isyarat solat, siaran lama tidak naik semula
-  if (sg && sg.mod === 'solat') return false;              // skrin solat sentiasa menang
   return true;
 }
 function kemaskiniSiaran(t, j, sg) {
