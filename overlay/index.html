@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="overlay-versi" content="20261129.1">
+<meta name="overlay-versi" content="20261129.2">
 <title>Overlay Siaran MKSLB</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500;700&family=Amiri:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{
   --hijau:#04140E; --hijau-2:#0B2A1E; --emas:#D9B96B; --krim:#F3ECDC; --merah:#C8102E;
@@ -65,6 +65,28 @@ body{background:transparent;color:var(--krim);font-family:var(--sans);-webkit-fo
 .qr-sub{font-size:20px;font-weight:600;color:var(--krim);margin:6px 0 12px;opacity:.85}
 .qr img{display:block;width:368px;height:368px;border-radius:4px}
 
+.lajur{position:absolute;right:56px;top:44px;width:430px;background:var(--plat);
+  border:1px solid rgba(217,185,107,.6);border-top:4px solid var(--emas);padding:22px 30px 26px}
+.lj-jam{display:flex;align-items:baseline;justify-content:space-between;gap:14px;white-space:nowrap}
+.lj-masa{font-family:var(--serif);font-weight:700;font-size:104px;line-height:.85;color:var(--krim)}
+.lj-tempoh{font-size:25px;font-weight:700;letter-spacing:.06em;color:var(--emas)}
+.lj-masihi{margin-top:16px;font-size:29px;font-weight:600;color:var(--krim);line-height:1.25}
+.lj-hijri{font-size:29px;font-weight:600;color:var(--emas);line-height:1.25}
+.lj-tukar{position:relative;height:214px;transition:height .7s ease;margin-top:20px;border-top:1px solid rgba(217,185,107,.45)}
+.lj-waktu,.lj-qr{position:absolute;left:0;right:0;top:0;bottom:0;transition:opacity .7s ease,transform .7s ease}
+.lj-waktu{padding-top:20px}
+.lj-label{font-size:25px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--emas)}
+.lj-nama{display:flex;align-items:baseline;justify-content:space-between;margin-top:6px}
+.lj-nama span:first-child{font-family:var(--serif);font-weight:700;font-size:76px;line-height:1;color:var(--krim)}
+.lj-arab{font-family:'Amiri',serif;font-weight:700;font-size:46px;color:var(--emas);line-height:1}
+.lj-nilai{font-family:var(--serif);font-weight:700;font-size:50px;line-height:1.1;color:var(--krim);margin-top:8px;padding:6px 0}
+.lj-waktu.sorot .lj-nilai{background:var(--emas);color:var(--hijau);padding:6px 16px;margin-left:-16px;margin-right:-16px}
+.lj-qr{opacity:0;transform:translateY(20px);text-align:center;padding-top:14px}
+.lj-qr-tajuk{font-family:var(--serif);font-weight:700;font-size:32px;letter-spacing:.06em;color:var(--emas);line-height:1;margin-bottom:10px}
+.lj-qr img{width:330px;height:330px;border-radius:4px}
+.lajur.papar-qr .lj-tukar{height:400px}
+.lajur.papar-qr .lj-qr{opacity:1;transform:none}
+.lajur.papar-qr .lj-waktu{opacity:0;transform:translateY(-20px)}
 .sembunyi{display:none!important}
 
 /* ============ MOD OPERATOR (dock) ============ */
@@ -104,6 +126,9 @@ body{background:transparent;color:var(--krim);font-family:var(--sans);-webkit-fo
     </div>
   </div>
 
+</div>
+
+<template id="tpl-melebar">
   <div class="jam" id="el-jam">
     <div class="jam-atas">
       <div class="jam-masa nombor" id="jam-masa">--.--</div>
@@ -123,7 +148,25 @@ body{background:transparent;color:var(--krim);font-family:var(--sans);-webkit-fo
     <div class="qr-sub">Imbas dengan aplikasi bank anda</div>
     <img src="/overlay/qr-infaq.webp" alt="">
   </div>
-</div>
+</template>
+<template id="tpl-menegak">
+  <div class="lajur" id="el-jam">
+    <div class="lj-jam"><span class="lj-masa nombor" id="jam-masa">--.--</span><span class="lj-tempoh" id="jam-tempoh"></span></div>
+    <div class="lj-masihi" id="lj-masihi"></div>
+    <div class="lj-hijri" id="jam-hijri"></div>
+    <div class="lj-tukar">
+      <div class="lj-waktu" id="seterusnya">
+        <div class="lj-label" id="st-label">Selepas ini</div>
+        <div class="lj-nama"><span id="st-nama"></span><span class="lj-arab" id="st-arab"></span></div>
+        <div class="lj-nilai nombor" id="st-nilai"></div>
+      </div>
+      <div class="lj-qr" id="el-qr">
+        <div class="lj-qr-tajuk">INFAQ ONLINE</div>
+        <img src="/overlay/qr-infaq.webp" alt="">
+      </div>
+    </div>
+  </div>
+</template>
 
 <main id="operator">
   <div class="op-kepala">
@@ -147,6 +190,8 @@ body{background:transparent;color:var(--krim);font-family:var(--sans);-webkit-fo
   var P = new URLSearchParams(location.search);
   var MOD = P.get('mod') === 'operator' ? 'operator' : 'siaran';
   document.documentElement.className = 'mod-' + MOD;
+  var GAYA = P.get('gaya') === 'melebar' ? 'melebar' : 'menegak';   /* lalai: lajur memanjang */
+  document.getElementById('kanvas').appendChild(document.getElementById('tpl-' + GAYA).content.cloneNode(true));
 
   /* Tetapan (boleh ubah melalui URL) */
   var AMARAN_MIN = num(P.get('amaran'), 10);   /* amaran sebelum masuk waktu */
@@ -160,6 +205,7 @@ body{background:transparent;color:var(--krim);font-family:var(--sans);-webkit-fo
     var el = document.getElementById('el-' + k.trim()); if (el) el.classList.add('sembunyi');
   });
   if (QR_MOD === '0') document.getElementById('el-qr').classList.add('sembunyi');
+  if (document.getElementById('el-qr').classList.contains('sembunyi')) QR_MOD = '0';
 
   function num(v, d){ var n = parseFloat(v); return isFinite(n) && n >= 0 ? n : d; }
   function $(id){ return document.getElementById(id); }
@@ -239,7 +285,7 @@ body{background:transparent;color:var(--krim);font-family:var(--sans);-webkit-fo
   }
 
   /* ---------- Lukis: siaran ---------- */
-  function lukisSiaran(t, b, k){
+  function lukisMelebar(t, b, k){
     $('jam-masa').textContent = jam12(t);
     $('jam-tempoh').textContent = tempoh(b.h);
     if (data) {
@@ -267,11 +313,49 @@ body{background:transparent;color:var(--krim);font-family:var(--sans);-webkit-fo
     }
   }
 
-  function lukisQR(b){
+  var ARAB = { subuh:'الصبح', syuruk:'الشروق', zohor:'الظهر', jumaat:'الجمعة', asar:'العصر', maghrib:'المغرب', isyak:'العشاء' };
+  var HARI = ['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'];
+  var BULAN = ['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'];
+  function lukisMenegak(t, b, k){
+    $('jam-masa').textContent = jam12(t);
+    $('jam-tempoh').textContent = tempoh(b.h);
+    var hr = new Date(b.kunci + 'T12:00:00+08:00').getUTCDay();
+    $('lj-masihi').textContent = HARI[hr] + ', ' + (+b.day) + ' ' + BULAN[+b.month - 1] + ' ' + b.year;
+    if (data) {
+      try {
+        var hj = data.W.hijriNow(data.hari, t);
+        $('jam-hijri').textContent = (hj && hj.formatted) || (typeof hj === 'string' ? data.W.parseHijri(hj).formatted : '');
+      } catch(e) {}
+    }
+    var st = $('seterusnya');
+    if (!k || !k.w) { st.style.visibility = 'hidden'; return; }
+    st.style.visibility = '';
+    var w = k.w, kunciArab = w.nama === 'Jumaat' ? 'jumaat' : w.key;
+    $('st-nama').textContent = w.nama;
+    $('st-arab').textContent = ARAB[kunciArab] || '';
+    st.classList.toggle('sorot', k.jenis !== 'biasa');
+    if (k.jenis === 'biasa') {
+      $('st-label').textContent = 'Selepas ini';
+      $('st-nilai').textContent = jamPenuh(w.masa);
+    } else if (k.jenis === 'amaran') {
+      var minit = Math.ceil((w.masa - t) / 60000);
+      $('st-label').textContent = 'Selepas ini';
+      $('st-nilai').textContent = minit <= 1 ? 'kurang seminit' : minit + ' minit lagi';
+    } else {
+      $('st-label').textContent = 'Telah masuk waktu';
+      $('st-nilai').textContent = jamPenuh(w.masa);
+    }
+  }
+
+  function lukisSiaran(t, b, k){ if (GAYA === 'melebar') lukisMelebar(t, b, k); else lukisMenegak(t, b, k); }
+
+  function lukisQR(b, k){
     if (QR_MOD === '0') return;
     var papar = QR_MOD === 'sentiasa' ||
       ((b.m % QR_SELANG) === (QR_MULA % QR_SELANG) && b.s < QR_TEMPOH);
-    $('el-qr').classList.toggle('papar', papar);
+    if (GAYA === 'melebar') { $('el-qr').classList.toggle('papar', papar); return; }
+    if (k && k.jenis !== 'biasa') papar = false;   /* amaran/masuk waktu lebih penting */
+    $('el-jam').classList.toggle('papar-qr', papar);
   }
 
   /* ---------- Lukis: operator ---------- */
@@ -326,7 +410,7 @@ body{background:transparent;color:var(--krim);font-family:var(--sans);-webkit-fo
     var t = kini(), b = bahagian(t);
     if (!sedangMuat && (kunciData !== b.kunci || Date.now() - akhirMuat > (data ? 3600000 : 60000))) muat();
     var k = keadaan(t, MOD === 'siaran');
-    if (MOD === 'operator') lukisOperator(t, b, k); else { lukisSiaran(t, b, k); lukisQR(b); }
+    if (MOD === 'operator') lukisOperator(t, b, k); else { lukisSiaran(t, b, k); lukisQR(b, k); }
   }
   addEventListener('resize', skala); skala();
   muat(); detik();
