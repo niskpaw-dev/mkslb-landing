@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="overlay-versi" content="20261129.2">
+<meta name="overlay-versi" content="20261129.3">
 <title>Overlay Siaran MKSLB</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -65,26 +65,26 @@ body{background:transparent;color:var(--krim);font-family:var(--sans);-webkit-fo
 .qr-sub{font-size:20px;font-weight:600;color:var(--krim);margin:6px 0 12px;opacity:.85}
 .qr img{display:block;width:368px;height:368px;border-radius:4px}
 
-.lajur{position:absolute;right:56px;top:44px;width:430px;background:var(--plat);
-  border:1px solid rgba(217,185,107,.6);border-top:4px solid var(--emas);padding:22px 30px 26px}
-.lj-jam{display:flex;align-items:baseline;justify-content:space-between;gap:14px;white-space:nowrap}
-.lj-masa{font-family:var(--serif);font-weight:700;font-size:104px;line-height:.85;color:var(--krim)}
-.lj-tempoh{font-size:25px;font-weight:700;letter-spacing:.06em;color:var(--emas)}
-.lj-masihi{margin-top:16px;font-size:29px;font-weight:600;color:var(--krim);line-height:1.25}
-.lj-hijri{font-size:29px;font-weight:600;color:var(--emas);line-height:1.25}
-.lj-tukar{position:relative;height:214px;transition:height .7s ease;margin-top:20px;border-top:1px solid rgba(217,185,107,.45)}
+.lajur{position:absolute;right:56px;top:44px;width:360px;background:var(--plat);
+  border:1px solid rgba(217,185,107,.6);border-top:4px solid var(--emas);padding:20px 26px 24px}
+.lj-jam{display:flex;align-items:baseline;justify-content:space-between;gap:10px;white-space:nowrap}
+.lj-masa{font-family:var(--serif);font-weight:700;font-size:92px;line-height:.85;color:var(--krim)}
+.lj-tempoh{font-size:21px;font-weight:700;letter-spacing:.04em;color:var(--emas)}
+.lj-masihi{margin-top:14px;font-size:26px;font-weight:600;color:var(--krim);line-height:1.25}
+.lj-hijri{font-size:26px;font-weight:600;color:var(--emas);line-height:1.25}
+.lj-tukar{position:relative;height:200px;transition:height .7s ease;margin-top:18px;border-top:1px solid rgba(217,185,107,.45)}
 .lj-waktu,.lj-qr{position:absolute;left:0;right:0;top:0;bottom:0;transition:opacity .7s ease,transform .7s ease}
-.lj-waktu{padding-top:20px}
-.lj-label{font-size:25px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--emas)}
-.lj-nama{display:flex;align-items:baseline;justify-content:space-between;margin-top:6px}
-.lj-nama span:first-child{font-family:var(--serif);font-weight:700;font-size:76px;line-height:1;color:var(--krim)}
-.lj-arab{font-family:'Amiri',serif;font-weight:700;font-size:46px;color:var(--emas);line-height:1}
-.lj-nilai{font-family:var(--serif);font-weight:700;font-size:50px;line-height:1.1;color:var(--krim);margin-top:8px;padding:6px 0}
+.lj-waktu{padding-top:18px}
+.lj-label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:22px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--emas)}
+.lj-nama{margin-top:6px}
+.lj-nama span{font-family:var(--serif);font-weight:700;font-size:72px;line-height:1;color:var(--krim)}
+.lj-arab{font-family:'Amiri',serif;font-weight:700;font-size:40px;letter-spacing:0;text-transform:none;color:var(--emas);line-height:1}
+.lj-nilai{font-family:var(--serif);font-weight:700;font-size:46px;line-height:1.1;color:var(--krim);margin-top:6px;padding:6px 0}
 .lj-waktu.sorot .lj-nilai{background:var(--emas);color:var(--hijau);padding:6px 16px;margin-left:-16px;margin-right:-16px}
 .lj-qr{opacity:0;transform:translateY(20px);text-align:center;padding-top:14px}
 .lj-qr-tajuk{font-family:var(--serif);font-weight:700;font-size:32px;letter-spacing:.06em;color:var(--emas);line-height:1;margin-bottom:10px}
-.lj-qr img{width:330px;height:330px;border-radius:4px}
-.lajur.papar-qr .lj-tukar{height:400px}
+.lj-qr img{width:300px;height:300px;border-radius:4px}
+.lajur.papar-qr .lj-tukar{height:366px}
 .lajur.papar-qr .lj-qr{opacity:1;transform:none}
 .lajur.papar-qr .lj-waktu{opacity:0;transform:translateY(-20px)}
 .sembunyi{display:none!important}
@@ -156,8 +156,8 @@ body{background:transparent;color:var(--krim);font-family:var(--sans);-webkit-fo
     <div class="lj-hijri" id="jam-hijri"></div>
     <div class="lj-tukar">
       <div class="lj-waktu" id="seterusnya">
-        <div class="lj-label" id="st-label">Selepas ini</div>
-        <div class="lj-nama"><span id="st-nama"></span><span class="lj-arab" id="st-arab"></span></div>
+        <div class="lj-label"><span id="st-label">Selepas ini</span><span class="lj-arab" id="st-arab"></span></div>
+        <div class="lj-nama"><span id="st-nama"></span></div>
         <div class="lj-nilai nombor" id="st-nilai"></div>
       </div>
       <div class="lj-qr" id="el-qr">
@@ -342,7 +342,7 @@ body{background:transparent;color:var(--krim);font-family:var(--sans);-webkit-fo
       $('st-label').textContent = 'Selepas ini';
       $('st-nilai').textContent = minit <= 1 ? 'kurang seminit' : minit + ' minit lagi';
     } else {
-      $('st-label').textContent = 'Telah masuk waktu';
+      $('st-label').textContent = 'Telah masuk';
       $('st-nilai').textContent = jamPenuh(w.masa);
     }
   }
