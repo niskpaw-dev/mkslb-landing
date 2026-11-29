@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="overlay-versi" content="20261123.3">
+<meta name="overlay-versi" content="20261129.1">
 <title>Overlay Siaran MKSLB</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,31 +27,31 @@ body{background:transparent;color:var(--krim);font-family:var(--sans);-webkit-fo
 .mod-operator #kanvas{display:none}
 
 .identiti{position:absolute;left:56px;top:44px;display:flex;align-items:center}
-.lencana{position:relative;z-index:2;width:132px;height:132px;border-radius:50%;background:var(--krim);
+.lencana{position:relative;z-index:2;width:156px;height:156px;border-radius:50%;background:var(--krim);
   border:3px solid var(--emas);box-shadow:0 0 0 2px var(--hijau),0 6px 18px rgba(0,0,0,.35);
   display:flex;align-items:center;justify-content:center}
-.lencana img{width:108px;height:108px;object-fit:contain}
-.plat-nama{margin-left:-40px;padding:14px 30px 14px 60px;background:var(--plat);
-  border:1px solid rgba(217,185,107,.55);border-left:none;min-height:88px;
-  display:flex;flex-direction:column;justify-content:center;gap:5px}
+.lencana img{width:128px;height:128px;object-fit:contain}
+.plat-nama{margin-left:-46px;padding:16px 34px 16px 70px;background:var(--plat);
+  border:1px solid rgba(217,185,107,.6);border-left:none;min-height:112px;
+  display:flex;flex-direction:column;justify-content:center;gap:8px}
 .langsung{display:flex;align-items:center;gap:12px;font-family:var(--serif);font-weight:700;
-  font-size:30px;letter-spacing:.06em;color:var(--krim);line-height:1}
-.titik{width:13px;height:13px;border-radius:50%;background:var(--merah);
+  font-size:44px;letter-spacing:.05em;color:var(--krim);line-height:1}
+.titik{width:16px;height:16px;border-radius:50%;background:var(--merah);
   box-shadow:0 0 0 3px rgba(200,16,46,.28);animation:denyut 2.2s ease-in-out infinite}
 @keyframes denyut{50%{opacity:.35}}
-.nama-masjid{font-size:14px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--emas)}
+.nama-masjid{font-size:27px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--emas);white-space:nowrap}
 
-.jam{position:absolute;right:56px;top:52px;width:330px;background:var(--plat);
-  border:1px solid rgba(217,185,107,.55);border-top:3px solid var(--emas)}
-.jam-atas{padding:14px 24px 12px;display:flex;align-items:baseline;justify-content:space-between}
-.jam-masa{font-family:var(--serif);font-weight:700;font-size:62px;line-height:.9;color:var(--krim)}
-.jam-sisi{text-align:right;display:flex;flex-direction:column;gap:6px}
-.jam-tempoh{font-size:14px;font-weight:700;letter-spacing:.22em;color:var(--emas)}
-.jam-hijri{font-size:13px;font-weight:500;color:rgba(243,236,220,.75);white-space:nowrap}
-.seterusnya{border-top:1px solid rgba(217,185,107,.4);padding:11px 24px;display:flex;
+.jam{position:absolute;right:56px;top:44px;min-width:440px;background:var(--plat);
+  border:1px solid rgba(217,185,107,.6);border-top:4px solid var(--emas)}
+.jam-atas{padding:16px 28px 14px;display:flex;align-items:center;justify-content:space-between;gap:28px}
+.jam-masa{font-family:var(--serif);font-weight:700;font-size:92px;line-height:.85;color:var(--krim)}
+.jam-sisi{text-align:right;display:flex;flex-direction:column;gap:8px}
+.jam-tempoh{font-size:27px;font-weight:700;letter-spacing:.12em;color:var(--emas)}
+.jam-hijri{font-size:27px;font-weight:600;color:var(--krim);white-space:nowrap}
+.seterusnya{border-top:1px solid rgba(217,185,107,.45);padding:14px 28px;display:flex;
   align-items:baseline;justify-content:space-between;gap:12px;transition:background .6s,color .6s}
-.st-label{font-size:13px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--emas);transition:color .6s}
-.st-nilai{font-family:var(--serif);font-weight:700;font-size:26px;line-height:1;color:var(--krim);transition:color .6s;white-space:nowrap}
+.st-label{font-size:28px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--emas);transition:color .6s}
+.st-nilai{font-family:var(--serif);font-weight:700;font-size:46px;line-height:1;color:var(--krim);transition:color .6s;white-space:nowrap}
 .seterusnya.sorot{background:var(--emas)}
 .seterusnya.sorot .st-label,.seterusnya.sorot .st-nilai{color:var(--hijau)}
 .seterusnya.kosong{display:none}
@@ -61,8 +61,8 @@ body{background:transparent;color:var(--krim);font-family:var(--sans);-webkit-fo
   box-shadow:0 10px 30px rgba(0,0,0,.45);opacity:0;transform:translateY(28px);
   transition:opacity .7s ease,transform .7s ease;pointer-events:none}
 .qr.papar{opacity:1;transform:none}
-.qr-tajuk{font-family:var(--serif);font-weight:700;font-size:30px;letter-spacing:.08em;color:var(--emas);line-height:1}
-.qr-sub{font-size:14px;font-weight:500;color:var(--krim);margin:6px 0 12px;opacity:.85}
+.qr-tajuk{font-family:var(--serif);font-weight:700;font-size:36px;letter-spacing:.08em;color:var(--emas);line-height:1}
+.qr-sub{font-size:20px;font-weight:600;color:var(--krim);margin:6px 0 12px;opacity:.85}
 .qr img{display:block;width:368px;height:368px;border-radius:4px}
 
 .sembunyi{display:none!important}
