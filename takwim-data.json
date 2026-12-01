@@ -2,104 +2,22 @@
  "v": 5,
  "state": {
   "perdana": {
-   "sabtu": 3,
+   "sabtu": 0,
    "gelaran": "Ust",
-   "ceramah": "Syafiq Liow",
-   "photo": "syafiq",
-   "penuh": "Syafiq Raffiqin Liow bin Liow For Sen"
+   "ceramah": "",
+   "photo": ""
   },
   "dhuha": {
    "rabu": 3
   },
   "zohor": {
-   "jumaat": 4,
-   "gelaran": "Ustazah",
+   "jumaat": 0,
+   "gelaran": "Ust",
    "nama": "Shamsiah",
    "photo": "shamsiah",
    "penuh": "Shamsiah binti Husin"
   },
   "bulanan": {
-   "2026-10": {
-    "perdana": {
-     "sabtu": 3,
-     "gelaran": "Ust",
-     "ceramah": "Ahmad Fathi",
-     "photo": "fathi"
-    },
-    "dhuha": {
-     "rabu": 2
-    },
-    "zohor": {
-     "jumaat": 0,
-     "gelaran": "Ust",
-     "nama": "",
-     "photo": ""
-    },
-    "talaqqi": {
-     "minggu": [],
-     "gelaran": "Ustazah",
-     "nama": "",
-     "penuh": "",
-     "photo": "",
-     "tajuk": {}
-    },
-    "tpl": {
-     "0": {
-      "j": "subuh",
-      "t": "Kuliah Subuh",
-      "p": {
-       "1": "naim",
-       "2": "sharif",
-       "3": "khair",
-       "4": "ramli"
-      }
-     },
-     "1": {
-      "j": "maghrib",
-      "p": {
-       "1": "naudi",
-       "2": "rumaizi",
-       "3": "zainal",
-       "4": "rumaizi"
-      }
-     },
-     "2": {
-      "j": "maghrib",
-      "p": {
-       "1": "wahidan",
-       "2": "redzuan",
-       "3": "wahidan",
-       "4": "hazren"
-      }
-     },
-     "3": {
-      "j": "maghrib",
-      "p": {
-       "1": "aziz",
-       "2": "hafizin",
-       "3": "aziz",
-       "4": "hafizin"
-      }
-     },
-     "4": {
-      "j": "kahfi"
-     },
-     "5": {
-      "j": "halaqah",
-      "t": "Halaqah",
-      "p": {
-       "1": "aiman",
-       "2": "aiman",
-       "3": "aiman",
-       "4": "aiman"
-      }
-     },
-     "6": {
-      "j": "sabtu"
-     },
-     "dhuha": "sharif"
-    }
-   },
    "2026-11": {
     "perdana": {
      "sabtu": 3,
@@ -1165,6 +1083,87 @@
      },
      "dhuha": "sharif"
     }
+   },
+   "2027-12": {
+    "perdana": {
+     "sabtu": 0,
+     "gelaran": "Ust",
+     "ceramah": "",
+     "photo": ""
+    },
+    "dhuha": {
+     "rabu": 3
+    },
+    "zohor": {
+     "jumaat": 0,
+     "gelaran": "Ust",
+     "nama": "",
+     "photo": ""
+    },
+    "talaqqi": {
+     "minggu": [],
+     "gelaran": "Ustazah",
+     "nama": "",
+     "penuh": "",
+     "photo": "",
+     "tajuk": {}
+    },
+    "tpl": {
+     "0": {
+      "j": "subuh",
+      "t": "Kuliah Subuh",
+      "p": {
+       "1": "naim",
+       "2": "sharif",
+       "3": "khair",
+       "4": "ramli"
+      }
+     },
+     "1": {
+      "j": "maghrib",
+      "p": {
+       "1": "naudi",
+       "2": "rumaizi",
+       "3": "zainal",
+       "4": "rumaizi"
+      }
+     },
+     "2": {
+      "j": "maghrib",
+      "p": {
+       "1": "wahidan",
+       "2": "redzuan",
+       "3": "wahidan",
+       "4": "hazren"
+      }
+     },
+     "3": {
+      "j": "maghrib",
+      "p": {
+       "1": "aziz",
+       "2": "hafizin",
+       "3": "aziz",
+       "4": "hafizin"
+      }
+     },
+     "4": {
+      "j": "kahfi"
+     },
+     "5": {
+      "j": "halaqah",
+      "t": "Halaqah",
+      "p": {
+       "1": "aiman",
+       "2": "aiman",
+       "3": "aiman",
+       "4": "aiman"
+      }
+     },
+     "6": {
+      "j": "sabtu"
+     },
+     "dhuha": "sharif"
+    }
    }
   },
   "overrides": {
@@ -1269,6 +1268,15 @@
      "nama": "Wahidan",
      "photo": "wahidan"
     }
+   },
+   "2026-12": {
+    "7": {
+     "type": "custom",
+     "tajuk": "Kuliah Khas",
+     "gelaran": "Ust",
+     "nama": "Hidayat",
+     "photo": "hidayat"
+    }
    }
   },
   "tazkirah": {
@@ -1281,130 +1289,6 @@
    }
   },
   "jam": {
-   "2026-10-1": {
-    "s": "6.40 PAGI",
-    "m": "7.50 MALAM"
-   },
-   "2026-10-2": {
-    "s": "6.40 PAGI",
-    "m": "7.50 MALAM"
-   },
-   "2026-10-3": {
-    "s": "6.40 PAGI",
-    "m": "7.50 MALAM"
-   },
-   "2026-10-4": {
-    "s": "6.40 PAGI",
-    "m": "7.50 MALAM"
-   },
-   "2026-10-5": {
-    "s": "6.40 PAGI",
-    "m": "7.50 MALAM"
-   },
-   "2026-10-6": {
-    "s": "6.40 PAGI",
-    "m": "7.50 MALAM"
-   },
-   "2026-10-7": {
-    "s": "6.40 PAGI",
-    "m": "7.50 MALAM"
-   },
-   "2026-10-8": {
-    "s": "6.40 PAGI",
-    "m": "7.45 MALAM"
-   },
-   "2026-10-9": {
-    "s": "6.40 PAGI",
-    "m": "7.45 MALAM"
-   },
-   "2026-10-10": {
-    "s": "6.40 PAGI",
-    "m": "7.45 MALAM"
-   },
-   "2026-10-11": {
-    "s": "6.40 PAGI",
-    "m": "7.45 MALAM"
-   },
-   "2026-10-12": {
-    "s": "6.40 PAGI",
-    "m": "7.45 MALAM"
-   },
-   "2026-10-13": {
-    "s": "6.40 PAGI",
-    "m": "7.45 MALAM"
-   },
-   "2026-10-14": {
-    "s": "6.40 PAGI",
-    "m": "7.45 MALAM"
-   },
-   "2026-10-15": {
-    "s": "6.35 PAGI",
-    "m": "7.45 MALAM"
-   },
-   "2026-10-16": {
-    "s": "6.35 PAGI",
-    "m": "7.45 MALAM"
-   },
-   "2026-10-17": {
-    "s": "6.35 PAGI",
-    "m": "7.45 MALAM"
-   },
-   "2026-10-18": {
-    "s": "6.35 PAGI",
-    "m": "7.45 MALAM"
-   },
-   "2026-10-19": {
-    "s": "6.35 PAGI",
-    "m": "7.45 MALAM"
-   },
-   "2026-10-20": {
-    "s": "6.35 PAGI",
-    "m": "7.45 MALAM"
-   },
-   "2026-10-21": {
-    "s": "6.35 PAGI",
-    "m": "7.45 MALAM"
-   },
-   "2026-10-22": {
-    "s": "6.35 PAGI",
-    "m": "7.45 MALAM"
-   },
-   "2026-10-23": {
-    "s": "6.35 PAGI",
-    "m": "7.45 MALAM"
-   },
-   "2026-10-24": {
-    "s": "6.35 PAGI",
-    "m": "7.45 MALAM"
-   },
-   "2026-10-25": {
-    "s": "6.35 PAGI",
-    "m": "7.40 MALAM"
-   },
-   "2026-10-26": {
-    "s": "6.35 PAGI",
-    "m": "7.40 MALAM"
-   },
-   "2026-10-27": {
-    "s": "6.35 PAGI",
-    "m": "7.40 MALAM"
-   },
-   "2026-10-28": {
-    "s": "6.35 PAGI",
-    "m": "7.40 MALAM"
-   },
-   "2026-10-29": {
-    "s": "6.35 PAGI",
-    "m": "7.40 MALAM"
-   },
-   "2026-10-30": {
-    "s": "6.35 PAGI",
-    "m": "7.40 MALAM"
-   },
-   "2026-10-31": {
-    "s": "6.35 PAGI",
-    "m": "7.40 MALAM"
-   },
    "2026-11-1": {
     "s": "6.35 PAGI",
     "m": "7.40 MALAM"
@@ -2984,44 +2868,133 @@
    "2027-11-30": {
     "s": "6.35 PAGI",
     "m": "7.45 MALAM"
+   },
+   "2027-12-1": {
+    "s": "6.35 PAGI",
+    "m": "7.45 MALAM"
+   },
+   "2027-12-2": {
+    "s": "6.35 PAGI",
+    "m": "7.45 MALAM"
+   },
+   "2027-12-3": {
+    "s": "6.40 PAGI",
+    "m": "7.45 MALAM"
+   },
+   "2027-12-4": {
+    "s": "6.40 PAGI",
+    "m": "7.45 MALAM"
+   },
+   "2027-12-5": {
+    "s": "6.40 PAGI",
+    "m": "7.45 MALAM"
+   },
+   "2027-12-6": {
+    "s": "6.40 PAGI",
+    "m": "7.45 MALAM"
+   },
+   "2027-12-7": {
+    "s": "6.40 PAGI",
+    "m": "7.45 MALAM"
+   },
+   "2027-12-8": {
+    "s": "6.40 PAGI",
+    "m": "7.50 MALAM"
+   },
+   "2027-12-9": {
+    "s": "6.40 PAGI",
+    "m": "7.50 MALAM"
+   },
+   "2027-12-10": {
+    "s": "6.40 PAGI",
+    "m": "7.50 MALAM"
+   },
+   "2027-12-11": {
+    "s": "6.40 PAGI",
+    "m": "7.50 MALAM"
+   },
+   "2027-12-12": {
+    "s": "6.40 PAGI",
+    "m": "7.50 MALAM"
+   },
+   "2027-12-13": {
+    "s": "6.40 PAGI",
+    "m": "7.50 MALAM"
+   },
+   "2027-12-14": {
+    "s": "6.40 PAGI",
+    "m": "7.50 MALAM"
+   },
+   "2027-12-15": {
+    "s": "6.45 PAGI",
+    "m": "7.50 MALAM"
+   },
+   "2027-12-16": {
+    "s": "6.45 PAGI",
+    "m": "7.50 MALAM"
+   },
+   "2027-12-17": {
+    "s": "6.45 PAGI",
+    "m": "7.50 MALAM"
+   },
+   "2027-12-18": {
+    "s": "6.45 PAGI",
+    "m": "7.50 MALAM"
+   },
+   "2027-12-19": {
+    "s": "6.45 PAGI",
+    "m": "7.55 MALAM"
+   },
+   "2027-12-20": {
+    "s": "6.45 PAGI",
+    "m": "7.55 MALAM"
+   },
+   "2027-12-21": {
+    "s": "6.45 PAGI",
+    "m": "7.55 MALAM"
+   },
+   "2027-12-22": {
+    "s": "6.45 PAGI",
+    "m": "7.55 MALAM"
+   },
+   "2027-12-23": {
+    "s": "6.45 PAGI",
+    "m": "7.55 MALAM"
+   },
+   "2027-12-24": {
+    "s": "6.45 PAGI",
+    "m": "7.55 MALAM"
+   },
+   "2027-12-25": {
+    "s": "6.45 PAGI",
+    "m": "7.55 MALAM"
+   },
+   "2027-12-26": {
+    "s": "6.50 PAGI",
+    "m": "7.55 MALAM"
+   },
+   "2027-12-27": {
+    "s": "6.50 PAGI",
+    "m": "7.55 MALAM"
+   },
+   "2027-12-28": {
+    "s": "6.50 PAGI",
+    "m": "7.55 MALAM"
+   },
+   "2027-12-29": {
+    "s": "6.50 PAGI",
+    "m": "8.00 MALAM"
+   },
+   "2027-12-30": {
+    "s": "6.50 PAGI",
+    "m": "8.00 MALAM"
+   },
+   "2027-12-31": {
+    "s": "6.50 PAGI",
+    "m": "8.00 MALAM"
    }
   },
   "jumaat": {
-   "2026-10-2": {
-    "n": "Tuan Haji Fauzi bin Din",
-    "j": "Nazir MKSLB",
-    "t": "",
-    "w": "1.06 PETANG",
-    "f": "khatib-fauzi"
-   },
-   "2026-10-9": {
-    "n": "Tuan Imam Azahari bin Redzuan",
-    "j": "Imam 1 MKSLB",
-    "t": "",
-    "w": "1.04 PETANG",
-    "f": "khatib-azahari"
-   },
-   "2026-10-16": {
-    "n": "Tuan Imam Mohd Naudi Haqqi bin Ahmad",
-    "j": "Imam 2 MKSLB",
-    "t": "",
-    "w": "1.02 PETANG",
-    "f": "khatib-naudi"
-   },
-   "2026-10-23": {
-    "n": "Tuan Imam Muhammad Faiz bin Mohd Mufasir",
-    "j": "Imam 4 MKSLB",
-    "t": "",
-    "w": "1.01 PETANG",
-    "f": "khatib-faiz"
-   },
-   "2026-10-30": {
-    "n": "Tuan Imam Muhammad Aiman bin Mohamad Rafee",
-    "j": "Imam 3 MKSLB",
-    "t": "",
-    "w": "1.00 PETANG",
-    "f": "khatib-aiman"
-   },
    "2026-11-6": {
     "n": "Tuan Haji Fauzi bin Din",
     "j": "Nazir MKSLB",
@@ -3412,6 +3385,41 @@
     "j": "Nazir MKSLB",
     "t": "",
     "w": "1.04 PETANG",
+    "f": "khatib-fauzi"
+   },
+   "2027-12-3": {
+    "n": "Tuan Imam Azahari bin Redzuan",
+    "j": "Imam 1 MKSLB",
+    "t": "",
+    "w": "1.06 PETANG",
+    "f": "khatib-azahari"
+   },
+   "2027-12-10": {
+    "n": "Tuan Imam Mohd Naudi Haqqi bin Ahmad",
+    "j": "Imam 2 MKSLB",
+    "t": "",
+    "w": "1.09 PETANG",
+    "f": "khatib-naudi"
+   },
+   "2027-12-17": {
+    "n": "Tuan Imam Muhammad Faiz bin Mohd Mufasir",
+    "j": "Imam 4 MKSLB",
+    "t": "",
+    "w": "1.12 PETANG",
+    "f": "khatib-faiz"
+   },
+   "2027-12-24": {
+    "n": "Tuan Imam Muhammad Aiman bin Mohamad Rafee",
+    "j": "Imam 3 MKSLB",
+    "t": "",
+    "w": "1.16 PETANG",
+    "f": "khatib-aiman"
+   },
+   "2027-12-31": {
+    "n": "Tuan Haji Fauzi bin Din",
+    "j": "Nazir MKSLB",
+    "t": "",
+    "w": "1.19 PETANG",
     "f": "khatib-fauzi"
    }
   },
