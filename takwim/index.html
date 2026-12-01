@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Takwim Pengimarahan — MKSLB</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="takwim-versi" content="20261120.1516">
+<meta name="takwim-versi" content="20261201.1440">
 
 <!-- ════════════════════════════════════════════════════════════════════════
      TAKWIM PENGIMARAHAN — Masjid Kampung Sungai Lang Baru  ·  v3
@@ -381,6 +381,19 @@ button.danger{ background:#6e2b2b; color:#f7dcdc; border:1px solid #8a3a3a; }
 .utg-n{ font-size:12px; color:var(--paper-dim); } .utg .hidden{ display:none; }
 .umeta{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 10px; color:var(--paper-dim); font-size:12px; margin:8px 0 4px; }
 #uFallback{ width:100%; min-height:180px; margin-top:10px; font:inherit; font-size:13px; }
+/* ✏️ edit teks pengumuman */
+#umumModal .utop{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; }
+#umumModal .utop .seg{ margin-bottom:0; }
+#umumModal .utop .seg.kunci{ display:none; }
+.uedlbl{ font-size:13px; font-weight:700; color:var(--gold); } .uedlbl.hidden{ display:none; }
+@media (max-width:640px){ #umumModal .seg button{ padding:7px 12px; } .uedb button{ padding:7px 10px; } }
+.uedb{ display:flex; gap:6px; margin-left:auto; } .uedb button{ padding:7px 12px; } .uedb .hidden{ display:none; }
+#uEditTeks{ display:block; width:100%; min-height:300px; height:52vh; resize:vertical; border:2px solid var(--gold); outline:none; }
+#uEditTeks.hidden, #uPreview.hidden{ display:none; }
+.uednote{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 10px; margin-top:8px;
+  padding:8px 10px; border:1px solid rgba(201,162,39,.45); border-radius:10px; background:rgba(201,162,39,.08); font-size:12.5px; }
+.uednote.lapuk{ border-color:#b0702a; background:rgba(200,120,40,.14); }
+.uednote.hidden{ display:none; } .uednote button{ padding:6px 11px; font-size:12px; margin-left:auto; }
 #umumModal .mactions{ flex-wrap:wrap; }
 .dbox{ width:640px; }
 #dTabs{ display:inline-flex; margin-bottom:12px; flex-wrap:wrap; }
@@ -705,8 +718,14 @@ button.danger{ background:#6e2b2b; color:#f7dcdc; border:1px solid #8a3a3a; }
     <div class="ctx" id="uCtx"></div>
     <div class="ukh hidden" id="uKhRow"><label for="uKhTajuk">📖 Tajuk khutbah <small>(isi bila JAIS keluarkan · disimpan &amp; sync)</small></label>
       <input id="uKhTajuk" placeholder="Taip / tampal tajuk khutbah" autocomplete="off"></div>
-    <div class="seg" id="uGaya"><button type="button" data-g="ringkas">Ringkas</button><button type="button" data-g="santai">Santai</button><button type="button" data-g="rasmi">Rasmi</button></div>
+    <div class="utop">
+      <div class="seg" id="uGaya"><button type="button" data-g="ringkas">Ringkas</button><button type="button" data-g="santai">Santai</button><button type="button" data-g="rasmi">Rasmi</button></div>
+      <span class="uedlbl hidden" id="uEdLbl"></span>
+      <div class="uedb"><button class="ghost" id="uEdit" type="button">✏️ Edit teks</button><button class="ghost hidden" id="uEdBatal" type="button">Batal</button><button class="hidden" id="uEdSimpan" type="button">💾 Simpan</button></div>
+    </div>
     <div class="ububble" id="uPreview"></div>
+    <textarea class="ububble hidden" id="uEditTeks" aria-label="Sunting teks pengumuman" spellcheck="false"></textarea>
+    <div class="uednote hidden" id="uEdNote"><span id="uEdNoteT"></span><button class="ghost" id="uEdPulih" type="button">↺ Pulih ke teks auto</button></div>
     <div class="umeta"><span id="uCount"></span><span id="uStatus">Salin untuk WhatsApp · Telegram &amp; Facebook ikut jadual ✈️ di bawah</span></div>
     <textarea id="uFallback" readonly hidden aria-label="Teks pengumuman untuk disalin"></textarea>
     <div class="utg" id="uTg">
@@ -1676,20 +1695,64 @@ function umumText(y,m,d,evs,gaya){
 }
 function toSocialText(t){ return t.replace(/\*([^*\n]+)\*/g,(_,part)=>Array.from(part,ch=>{ const n=ch.codePointAt(0);
   return n>=65&&n<=90?String.fromCodePoint(0x1D5D4+n-65):n>=97&&n<=122?String.fromCodePoint(0x1D5EE+n-97):n>=48&&n<=57?String.fromCodePoint(0x1D7EC+n-48):ch; }).join("")); }
+/* ── ✏️ teks diedit sendiri: STATE.umumEdit["tgId|gaya"] = {teks, cap, at, y,m,d} — ikut sync, Bot Imarah guna bila dijadual ── */
+const GAYA_NAMA={ringkas:"Ringkas",santai:"Santai",rasmi:"Rasmi"};
+function umumEdKey(){ return tgId(UMUM.y,UMUM.m,UMUM.d,UMUM.evs)+"|"+UMUM.gaya; }
+function umumEdGet(){ return (STATE.umumEdit||{})[umumEdKey()]||null; }
+function umumEdPrune(){ if(!STATE.umumEdit) STATE.umumEdit={}; const lim=Date.now()-30*864e5;
+  Object.keys(STATE.umumEdit).forEach(k=>{ const x=STATE.umumEdit[k]; if(!x || new Date(x.y,x.m-1,x.d).getTime()<lim) delete STATE.umumEdit[k]; }); }
+function umumEdUI(){
+  const e=!!UMUM.editing;
+  $("uPreview").classList.toggle("hidden",e); $("uEditTeks").classList.toggle("hidden",!e);
+  $("uEdit").classList.toggle("hidden",e); $("uEdBatal").classList.toggle("hidden",!e); $("uEdSimpan").classList.toggle("hidden",!e);
+  $("uGaya").classList.toggle("kunci",e); $("uEdLbl").classList.toggle("hidden",!e); $("uEdLbl").textContent="✏️ Sunting · "+GAYA_NAMA[UMUM.gaya];
+  $("uWa").disabled=e; $("uSocial").disabled=e;
+  const st=$("uStatus"), SIMPAN_DULU="Simpan dulu sebelum salin atau jadual";
+  if(e) st.textContent=SIMPAN_DULU;
+  else if(st.textContent===SIMPAN_DULU) st.textContent="Salin untuk WhatsApp · Telegram & Facebook ikut jadual ✈️ di bawah";
+}
+function umumEdMula(){
+  UMUM.editing=true; const ta=$("uEditTeks"); ta.value=UMUM.msg;
+  renderUmum(); ta.focus(); try{ ta.setSelectionRange(0,0); ta.scrollTop=0; }catch(e){}
+}
+function umumEdSimpan(){
+  const teks=$("uEditTeks").value.replace(/\r\n?/g,"\n").replace(/[ \t]+$/gm,"").replace(/^\n+|\s+$/g,"");
+  const k=umumEdKey(), ada=!!umumEdGet(); umumEdPrune();
+  const auto=!teks || teks===UMUM.auto;
+  if(auto) delete STATE.umumEdit[k];
+  else STATE.umumEdit[k]={ teks, cap:UMUM.evs.map(evCap).join(), at:Date.now(), y:UMUM.y, m:UMUM.m, d:UMUM.d };
+  UMUM.editing=false; tandaUbah(); saveState(); renderUmum();
+  const e=(STATE.tg||{})[tgId(UMUM.y,UMUM.m,UMUM.d,UMUM.evs)], h=e&&TG_HANTAR[e.id], belum=e && !(h&&h.v===e.v&&h.status==="ok");
+  $("uStatus").textContent=(auto?(ada?"↺ Kembali ke teks auto":"Tiada perubahan — guna teks auto"):"✓ Teks disimpan")+
+    (belum && e.teks!==UMUM.msg?" · tekan ✈️ Kemas kini jadual supaya Telegram/FB guna teks ini":"");
+}
+function umumEdPulih(){
+  if(!confirm("Buang suntingan dan guna semula teks auto ("+GAYA_NAMA[UMUM.gaya]+")?")) return;
+  if(STATE.umumEdit) delete STATE.umumEdit[umumEdKey()];
+  tandaUbah(); saveState(); renderUmum();
+  const e=(STATE.tg||{})[tgId(UMUM.y,UMUM.m,UMUM.d,UMUM.evs)], h=e&&TG_HANTAR[e.id], belum=e && !(h&&h.v===e.v&&h.status==="ok");
+  $("uStatus").textContent="↺ Kembali ke teks auto"+(belum && e.teks!==UMUM.msg?" · tekan ✈️ Kemas kini jadual":"");
+}
 function renderUmum(){
-  UMUM.msg=umumText(UMUM.y,UMUM.m,UMUM.d,UMUM.evs,UMUM.gaya);
+  UMUM.auto=umumText(UMUM.y,UMUM.m,UMUM.d,UMUM.evs,UMUM.gaya);
+  const ed=umumEdGet(); UMUM.msg=ed?ed.teks:UMUM.auto;
+  const note=$("uEdNote");
+  if(ed){ const lapuk=ed.cap!==UMUM.evs.map(evCap).join(); note.classList.toggle("lapuk",lapuk);
+    $("uEdNoteT").textContent=lapuk?"⚠️ Maklumat program berubah selepas teks diedit — semak semula teks":"✏️ Teks "+GAYA_NAMA[UMUM.gaya]+" diedit sendiri"; }
+  note.classList.toggle("hidden",!ed || !!UMUM.editing);
   const pv=$("uPreview"); pv.replaceChildren();
   UMUM.msg.split(/(\*[^*\n]+\*)/g).forEach(part=>{
     if(part.length>1 && part.startsWith("*") && part.endsWith("*")){ const b=document.createElement("strong"); b.textContent=part.slice(1,-1); pv.append(b); }
     else pv.append(document.createTextNode(part));
   });
   document.querySelectorAll("#uGaya button").forEach(b=> b.classList.toggle("on",b.dataset.g===UMUM.gaya));
-  $("uCount").textContent=Array.from(UMUM.msg).length+" aksara";
+  $("uCount").textContent=Array.from(UMUM.editing?$("uEditTeks").value:UMUM.msg).length+" aksara";
   const fb=$("uFallback"); fb.hidden=true; fb.value="";
+  umumEdUI();
   if(typeof tgRender==="function") tgRender();
 }
 function openUmum(y,m,d,evs){
-  UMUM={...UMUM,y,m,d,evs};
+  UMUM={...UMUM,y,m,d,evs,editing:false};
   $("uCtx").textContent=uTarikh(y,m,d,evs)+" · "+evs.map(e=>e.tajuk).join(" + ");
   $("uStatus").textContent="Salin untuk WhatsApp · Telegram & Facebook ikut jadual ✈️ di bawah";
   const kev=evs.find(e=>e.khutbah);
@@ -2252,12 +2315,13 @@ function tgRender(){
   let st="";
   if(e && h && h.v===e.v && h.status==="ok") st="✅ Dihantar "+tgFmt(h.at);
   else if(e && h && h.v===e.v && h.status==="tahan") st="⏸ Ditahan bot: "+(h.sebab||"maklumat berubah");
-  else if(e) st=(e.caps.join()!==evs.map(evCap).join()?"⚠️ maklumat berubah selepas dijadual · ":"")+"🕗 Dijadual "+tgFmt(e.bila);
+  else if(e) st=(e.caps.join()!==evs.map(evCap).join()?"⚠️ maklumat berubah selepas dijadual · ":"")+
+    (e.gaya===UMUM.gaya && e.teks!==UMUM.msg?"⚠️ teks berubah — tekan Kemas kini jadual · ":"")+"🕗 Dijadual "+tgFmt(e.bila);
   $("uTgSt").textContent=st;
   if(e && e.thumb && !TGF){ $("uTgThumb").src=e.thumb; $("uTgThumb").hidden=false; }
   $("uTgBatal").classList.toggle("hidden",!e || (h&&h.v===e.v&&h.status==="ok"));
   $("uTgHantar").textContent=e?"✈️ Kemas kini jadual":"✈️ Jadual ke Telegram";
-  $("uTgHantar").disabled=tamat;
+  $("uTgHantar").disabled=tamat || !!UMUM.editing;
   $("uTgMsg").textContent= tamat?"Program dah lepas.": tangguh?"Makluman penangguhan akan dihantar (poster pilihan).":"Bot Imarah MKSLB hantar poster + teks ini (gaya dipilih di atas) ke kumpulan jemaah.";
 }
 async function tgJadual(){
@@ -2448,7 +2512,15 @@ function wireUmum(){
       $("uStatus").textContent="✓ Tajuk khutbah disimpan";
     },600);
   });
-  const tutup=()=>{ $("umumModal").classList.add("hidden"); };
+  /* ✏️ edit teks */
+  $("uEdit").addEventListener("click",umumEdMula);
+  $("uEdBatal").addEventListener("click",()=>{ UMUM.editing=false; renderUmum(); });
+  $("uEdSimpan").addEventListener("click",umumEdSimpan);
+  $("uEdPulih").addEventListener("click",umumEdPulih);
+  $("uEditTeks").addEventListener("input",e=>{ $("uCount").textContent=Array.from(e.target.value).length+" aksara"; });
+  const tutup=()=>{
+    if(UMUM.editing && $("uEditTeks").value!==UMUM.msg && !confirm("Suntingan teks belum disimpan. Tutup juga?")) return;
+    UMUM.editing=false; $("umumModal").classList.add("hidden"); };
   $("uTutup").addEventListener("click",tutup);
   $("umumModal").addEventListener("click",e=>{ if(e.target===$("umumModal")) tutup(); });
 }
