@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="overlay-versi" content="20261202.3">
+<meta name="overlay-versi" content="20261203.1">
 <title>Overlay Siaran MKSLB</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -122,6 +122,12 @@ body{background:transparent;color:var(--krim);font-family:var(--sans);-webkit-fo
 .kh-tajuk-teks{font-family:var(--serif);font-weight:700;font-size:32px;line-height:1;color:var(--krim);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kh-kosong{visibility:hidden}
+/* ===== gaya paparan: lapisan ATAS telus untuk IMAM / SOLAT / WIDEANGLE VIEW ===== */
+.pp-tarikh{position:absolute;right:56px;top:66px;height:112px;display:flex;align-items:center;gap:24px;
+  background:var(--plat);border:1px solid rgba(217,185,107,.6);border-top:4px solid var(--emas);padding:0 28px}
+.pp-tarikh .kh-masa{font-size:74px}
+.pp-tarikh .kh-hari,.pp-tarikh .kh-hijri{font-size:26px}
+.pp-sisip{position:absolute;border:2px solid var(--emas);box-shadow:0 0 0 5px rgba(4,20,14,.85),0 0 0 6px rgba(217,185,107,.35)}
 /* dock operator: kawalan khutbah */
 .op-khutbah{border:1px solid rgba(217,185,107,.35);padding:0 10px}
 .op-khutbah summary{cursor:pointer;list-style:none;padding:9px 0;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--emas)}
@@ -235,6 +241,15 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
   <div class="kh-tajuk" id="kh-tajuk"><span class="kh-label">Tajuk khutbah</span><span class="kh-tajuk-teks" id="kh-tajuk-teks"></span></div>
 </template>
 
+<template id="tpl-paparan">
+  <div class="pp-tarikh" id="el-jam">
+    <div class="kh-jam"><span class="kh-masa nombor" id="jam-masa">--.--</span><span class="kh-tempoh" id="jam-tempoh"></span></div>
+    <div class="kh-garis"></div>
+    <div><div class="kh-hari" id="lj-masihi"></div><div class="kh-hijri" id="jam-hijri"></div></div>
+  </div>
+  <div class="pp-sisip sembunyi" id="pp-sisip"><div class="kh-lubang" id="lubang-sisip" style="visibility:hidden"></div></div>
+</template>
+
 <main id="operator">
   <div class="op-kepala">
     <span class="op-label" id="op-label">Waktu seterusnya</span>
@@ -270,12 +285,24 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
   var P = new URLSearchParams(location.search);
   var MOD = P.get('mod') === 'operator' ? 'operator' : 'siaran';
   document.documentElement.className = 'mod-' + MOD;
-  var GAYA = ({ melebar:'melebar', khutbah:'khutbah' })[P.get('gaya')] || 'menegak';   /* lalai: lajur memanjang */
+  var GAYA = ({ melebar:'melebar', khutbah:'khutbah', paparan:'paparan' })[P.get('gaya')] || 'menegak';   /* lalai: lajur memanjang */
   document.documentElement.classList.add('gaya-' + GAYA);
   var kanvasEl = document.getElementById('kanvas');
   kanvasEl.insertBefore(document.getElementById('tpl-' + GAYA).content.cloneNode(true), kanvasEl.firstChild);
+  /* Label plat identiti: ?label=SOLAT BERJEMAAH (semua gaya) */
+  var LABEL = (P.get('label') || '').trim().toUpperCase().slice(0, 30);
+  if (LABEL) document.querySelector('.langsung').lastChild.textContent = LABEL;
+  if (GAYA === 'paparan' && P.get('sisip')) {
+    /* Bingkai kamera kecil: ?sisip=1 (lalai 330×440 @ 56,540) atau ?sisip=x,y,lebar,tinggi */
+    var sp = P.get('sisip').split(',').map(Number), g = sp.length === 4 && sp.every(isFinite) ? sp : [56, 540, 330, 440];
+    var sf = document.getElementById('pp-sisip');
+    sf.classList.remove('sembunyi');
+    sf.style.left = (g[0] - 2) + 'px'; sf.style.top = (g[1] - 2) + 'px'; sf.style.width = (g[2] + 4) + 'px'; sf.style.height = (g[3] + 4) + 'px';
+    document.getElementById('lubang-sisip').textContent = 'KAMERA KECIL ' + g[2] + '×' + g[3] + ' @ ' + g[0] + ',' + g[1];
+    if (P.get('lubang') === '1') document.getElementById('lubang-sisip').style.visibility = '';
+  }
   if (GAYA === 'khutbah') {
-    document.querySelector('.langsung').lastChild.textContent = 'KHUTBAH JUMAAT';
+    if (!LABEL) document.querySelector('.langsung').lastChild.textContent = 'KHUTBAH JUMAAT';
     /* Slaid: muat dalam kotak 1260×875 (x 56, y 40) ikut nisbah slaid sebenar; lalai 1.44 = set khutbah sedia ada */
     var nb = (P.get('nisbah') || '1.44').split(':'), NISBAH = nb.length === 2 ? (+nb[0] / +nb[1]) : +nb[0];
     if (!(NISBAH > 0.5 && NISBAH < 3)) NISBAH = 1.44;
@@ -299,7 +326,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
   (P.get('sembunyi') || '').split(',').forEach(function(k){
     var el = document.getElementById('el-' + k.trim()); if (el) el.classList.add('sembunyi');
   });
-  if (GAYA === 'khutbah') QR_MOD = '0';   /* tiada QR semasa khutbah */
+  if (GAYA === 'khutbah' || GAYA === 'paparan') QR_MOD = '0';   /* tiada QR semasa khutbah / solat */
   else {
     if (QR_MOD === '0') document.getElementById('el-qr').classList.add('sembunyi');
     if (document.getElementById('el-qr').classList.contains('sembunyi')) QR_MOD = '0';
@@ -472,7 +499,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     }
   }
   function lukisSiaran(t, b, k){
-    if (GAYA === 'khutbah') lukisKhutbah(t, b);
+    if (GAYA === 'khutbah' || GAYA === 'paparan') lukisKhutbah(t, b);
     else if (GAYA === 'melebar') lukisMelebar(t, b, k); else lukisMenegak(t, b, k);
   }
 
