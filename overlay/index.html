@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="overlay-versi" content="20261202.2">
+<meta name="overlay-versi" content="20261202.3">
 <title>Overlay Siaran MKSLB</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -135,6 +135,10 @@ body{background:transparent;color:var(--krim);font-family:var(--sans);-webkit-fo
 .op-khutbah button{background:var(--emas);color:var(--hijau);border:0;font:700 13px var(--grot);padding:8px;cursor:pointer}
 .op-khutbah .op-baris-btn{display:grid;grid-template-columns:2fr 1fr;gap:6px}
 .op-khutbah button.kedua{background:transparent;color:var(--emas);border:1px solid rgba(217,185,107,.5)}
+.op-preset{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.op-preset button{background:#0B2A1E;color:var(--krim);border:1px solid rgba(217,185,107,.4);font:600 12.5px var(--grot);padding:7px 4px;cursor:pointer;text-align:center}
+.op-preset button:last-child:nth-child(odd){grid-column:1 / -1}
+.op-preset button.aktif{background:var(--emas);color:var(--hijau);border-color:var(--emas)}
 .op-khutbah .op-sah{font-size:11px;color:rgba(243,236,220,.6);min-height:14px}
 .sembunyi{display:none!important}
 
@@ -246,7 +250,8 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
   <details class="op-khutbah" id="op-khutbah">
     <summary id="op-khutbah-ringkas">Khutbah Jumaat</summary>
     <div class="op-isi">
-    <label for="op-khatib">Khatib / Imam</label>
+    <label>Khatib / Imam</label>
+    <div class="op-preset" id="op-preset"></div>
     <input id="op-khatib" list="op-senarai-khatib" placeholder="Tuan Imam …" autocomplete="off">
     <datalist id="op-senarai-khatib"></datalist>
     <label for="op-tajuk">Tajuk khutbah (pilihan)</label>
@@ -524,7 +529,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
   }
 
   /* ---------- Dock operator: kawalan khutbah ---------- */
-  var KHATIB_LALAI = ['Tuan Imam Azahari','Tuan Imam Naudi','Tuan Imam Aiman','Tuan Imam Faiz'];
+  var KHATIB_LALAI = ['Tuan Haji Fauzi','Tuan Imam Azahari','Tuan Imam Naudi','Tuan Imam Faiz','Tuan Imam Aiman'];   /* preset (keputusan Adib 2 Dis) */
   function sediaDockKhutbah(){
     var d = bacaKh(), sej = [];
     try { sej = JSON.parse(localStorage.getItem('mkslb-khatib-sejarah')) || []; } catch(e) {}
@@ -536,7 +541,17 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     try { pilih = localStorage.getItem('mkslb-dock-khutbah'); } catch(e) {}
     det.open = jumaat || pilih === 'buka';
     det.addEventListener('toggle', function(){ try { localStorage.setItem('mkslb-dock-khutbah', det.open ? 'buka' : 'tutup'); } catch(e) {} });
-    function ringkas(x){ $('op-khutbah-ringkas').textContent = 'Khutbah Jumaat' + (x.khatib ? ' · ' + x.khatib : ''); }
+    function ringkas(x){
+      $('op-khutbah-ringkas').textContent = 'Khutbah Jumaat' + (x.khatib ? ' · ' + x.khatib : '');
+      [].forEach.call($('op-preset').children, function(bt){ bt.classList.toggle('aktif', bt.textContent === x.khatib); });
+    }
+    $('op-preset').innerHTML = KHATIB_LALAI.map(function(n){ return '<button type="button">' + n + '</button>'; }).join('');
+    [].forEach.call($('op-preset').children, function(bt){
+      bt.onclick = function(){
+        $('op-khatib').value = bt.textContent;
+        hantar({ khatib:bt.textContent, tajuk:$('op-tajuk').value.trim() }, 'Dipapar');
+      };
+    });
     ringkas(d);
     function hantar(nilai, mesej){
       try {
