@@ -1,6 +1,6 @@
 {
  "v": 1,
- "dikemaskini": "2026-12-02T00:37:32.421Z",
+ "dikemaskini": "2026-12-03T04:32:57.499Z",
  "folder": "C:\\mysolatime\\17playlist\\0UMUM",
  "slaid": [
   {
@@ -76,20 +76,20 @@
    "tajuk": "Takwim Disember 2026"
   },
   {
-   "fail": "10-12-mkslb-20261202-1-kuliah-maghrib-ust-abd-aziz-1gyoc5.jpg",
-   "url": "https://masjidkslb.com/tv/10-12-mkslb-20261202-1-kuliah-maghrib-ust-abd-aziz-1gyoc5.jpg",
-   "mula": "2026-12-01",
-   "tamat": "2026-12-02",
-   "tamatJam": "",
-   "tajuk": "Kuliah Maghrib — Ust Abd Aziz"
-  },
-  {
    "fail": "10-12-mkslb-20261203-1-malam-mustajab-doa-imam-bertugas-z9a2fb.jpg",
    "url": "https://masjidkslb.com/tv/10-12-mkslb-20261203-1-malam-mustajab-doa-imam-bertugas-z9a2fb.jpg",
    "mula": "2026-12-01",
    "tamat": "2026-12-03",
    "tamatJam": "",
    "tajuk": "Malam Mustajab Doa — Imam Bertugas"
+  },
+  {
+   "fail": "10-12-mkslb-20261204-1-khutbah-dan-solat-jumaat-imam-ai-1bnupk.jpg",
+   "url": "https://masjidkslb.com/tv/10-12-mkslb-20261204-1-khutbah-dan-solat-jumaat-imam-ai-1bnupk.jpg",
+   "mula": "2026-12-03",
+   "tamat": "2026-12-04",
+   "tamatJam": "15:00",
+   "tajuk": "Khutbah dan Solat Jumaat — Imam Aiman"
   },
   {
    "fail": "10-12-mkslb-20261204-2-kuliah-maghrib-ust-aiman-8lh23k.jpg",
