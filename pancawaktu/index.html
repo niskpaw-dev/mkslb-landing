@@ -5,7 +5,7 @@
 <meta name="google" content="notranslate">   <!-- darurat29: tiada popup Google Translate di kiosk -->
 <script>if(!/\/$/.test(location.pathname))location.replace(location.pathname+'/'+location.search+location.hash)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="pancawaktu-versi" content="20261203.darurat31">
+<meta name="pancawaktu-versi" content="20261203.darurat32">
 <meta name="robots" content="noindex">
 <title>PancaWaktu · Masjid Kampung Sungai Lang Baru</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -519,7 +519,7 @@ vid.addEventListener('ended', function () { videoTamat = true; if (videoMain) vi
 vid.addEventListener('error', function () { if (videoMain) { rosak[videoMain] = Date.now(); videoTerakhir[videoMain] = Date.now(); } videoTamat = true; });
 function hentiVideo() { vid.classList.remove('aktif'); try { vid.pause(); } catch (e) {} videoMain = null; }
 
-var rosak = {}, imgs = [document.getElementById('imgA'), document.getElementById('imgB')], lapis = 0, slaidIdx = -1, slaidSejak = 0, slaidUrl = null, slaidItem = null, paparPada = 0;
+var rosak = {}, imgs = [document.getElementById('imgA'), document.getElementById('imgB')], lapis = 0, slaidIdx = -1, slaidSejak = 0, slaidUrl = null, slaidItem = null, paparPada = 0, bolehTerakhir = false;
 function penuhUntuk(x) {   // tetapan skrin penuh bagi slaid ini (ikut Kedudukan, 5 aksara awal nama fail); video tidak
   if (!x || x.video) return null;
   var k = String(x.fail || x.url.split('/').pop()).slice(0, 5);
@@ -569,7 +569,13 @@ function bolehPenuh(t, sg, nx) { return !sg && !siaranDipapar && !(nx && nx.T - 
 function spSedia(url) { var sp = $('spImg'); return sp.dataset.src === url && sp.complete && sp.naturalWidth > 0; }
 function paparPenuh(url) {
   var sp = $('spImg'); slaidUrl = url;
-  var siap = function () { setTimeout(function () { if (slaidUrl === url) papar(url); }, 700); };
+  // darurat32: skrin penuh dihidupkan TERUS bila gambar siap (tidak tunggu detik seterusnya, sehingga 1 s), dan bingkai hanya
+  // diisi 0.9 s kemudian, selepas pudar skrin penuh (0.6 s) selesai. darurat31 di TV: takwim kecil masih nampak ±1 s.
+  var siap = function () {
+    if (slaidUrl !== url) return;
+    if (bolehTerakhir) document.body.classList.add('modSlaidPenuh');
+    setTimeout(function () { if (slaidUrl === url) papar(url); }, 900);
+  };
   if (spSedia(url)) { siap(); return; }
   sp.onload = siap;
   sp.onerror = function () { if (slaidUrl === url) papar(url); };   // gagal: cuba dalam bingkai (pengendali ralat bingkai tanda rosak)
@@ -577,6 +583,7 @@ function paparPenuh(url) {
 }
 function kemaskiniSlaidPenuh(t, sg, nx) {
   var x = slaidItem, cur = imgs[lapis], sp = $('spImg'), boleh = bolehPenuh(t, sg, nx), sedang = document.body.classList.contains('modSlaidPenuh');
+  bolehTerakhir = boleh;
   var mahu = !!penuhUntuk(x) && boleh && spSedia(x.url);
   if (!mahu && penuhUntuk(x) && boleh && sp.dataset.src !== x.url && cur.classList.contains('aktif') && cur.dataset.src === x.url) { sp.dataset.src = x.url; sp.src = x.url; }   // dipilih semasa tidak boleh (cth siaran), kini boleh
   // tahan sehingga slaid seterusnya siap dalam bingkai (termasuk pudar 1 s), supaya tidak nampak takwim kecil semasa keluar
