@@ -5,7 +5,7 @@
 <meta name="google" content="notranslate">   <!-- darurat29: tiada popup Google Translate di kiosk -->
 <script>if(!/\/$/.test(location.pathname))location.replace(location.pathname+'/'+location.search+location.hash)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="pancawaktu-versi" content="20261201.darurat29">
+<meta name="pancawaktu-versi" content="20261203.darurat30">
 <meta name="robots" content="noindex">
 <title>PancaWaktu · Masjid Kampung Sungai Lang Baru</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -121,6 +121,14 @@ body.modPenuh #biasa{opacity:0}
 #penuh[data-mod=khutbah] .tajuk .n{font-size:170px}
 
 /* ── Siaran langsung (suis TV, 29 Nov): VDO.Ninja skrin penuh di atas segalanya ── */
+/* Slaid skrin penuh (darurat30, Adib 3 Dis): slaid Kedudukan dalam susunan.json "skrinPenuh" (cth takwim bulanan 10-11) dipapar
+   memenuhi skrin. Tidak dalam DEKAT_MINIT sebelum waktu; azan/iqamah/solat/khutbah (#penuh, selepas ini dalam DOM) dan siaran menang. */
+#slaidPenuh{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .6s;background:#021C15}
+#slaidPenuh img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+body.modSlaidPenuh #slaidPenuh{opacity:1}
+body.modSlaidPenuh #biasa{opacity:0}
+body.modSlaidPenuh #pentas::before{opacity:0}   /* bingkai emas pentas tidak melintasi gambar */
+#pentas::before{transition:opacity .6s}
 #siaran{position:fixed;inset:0;background:#000;z-index:50;opacity:0;pointer-events:none;transition:opacity .5s}
 body.modSiaran #siaran{opacity:1}
 #siaran iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
@@ -159,6 +167,8 @@ body.modSiaran #siaran{opacity:1}
     <div id="jalur"></div>
   </section>
 
+  <div id="slaidPenuh" aria-hidden="true"><img id="spImg" alt=""></div>
+
   <section id="penuh" data-mod="">
     <div class="kicker" id="pKicker"></div>
     <div class="tajuk"><span class="n" id="pNama"></span><span class="a" id="pArab"></span></div>
@@ -193,6 +203,7 @@ var TETAPAN = {
   ISYRAQ: { selepasSyurukMinit: 15, tempohMinit: 5 },               // kiraan 5 minit, tamat Syuruk + 15
   DEKAT_MINIT: 5,                                                   // denyut sebelum waktu
   SLAID_SAAT: 15,
+  SKRIN_PENUH: [],                                                  // [{ kedudukan: '10-11', saat: 20 }]: slaid itu memenuhi skrin (susunan.json "skrinPenuh")
   // Nilai lalai di bawah digantikan oleh pancawaktu/susunan.json (boleh diedit terus di GitHub, tanpa tukar versi)
   VIDEO: [ { fail: '10-20-video-al-fatihah', url: 'video/al-fatihah.mp4', tajuk: 'Al-Fatihah' } ],   // tanpa bunyi; fail tiada = dilangkau
   GILIRAN: ['10-30'],                                               // Kedudukan bergilir: satu slaid sahaja setiap pusingan (cth Perakuan Tauliah 10-30)
@@ -460,6 +471,9 @@ function namaFail(u) { return String(u).split('/').pop().replace(/\.[a-z0-9]+$/i
 function terapSusunan(j) {
   if (!j || typeof j !== 'object') return false;
   if (typeof j.zikirHarian === 'string') TETAPAN.HARIAN_KEDUDUKAN = j.zikirHarian;
+  if (Array.isArray(j.skrinPenuh)) TETAPAN.SKRIN_PENUH = j.skrinPenuh.filter(function (x) { return x && typeof x.kedudukan === 'string' && /^\d\d-\d\d$/.test(x.kedudukan); })
+    .map(function (x) { var d = Number(x.saat); return { kedudukan: x.kedudukan, saat: isFinite(d) && d >= 5 && d <= 120 ? d : TETAPAN.SLAID_SAAT }; });
+  else TETAPAN.SKRIN_PENUH = [];
   if (Array.isArray(j.giliran)) TETAPAN.GILIRAN = j.giliran.filter(function (k) { return typeof k === 'string' && /^\d\d-\d\d$/.test(k); });
   TETAPAN.INFAQ = j.infaq && (j.infaq.akaun || j.infaq.qr) ? j.infaq : null;
   TETAPAN.BEEP = j.beep === true;   // mesti true secara jelas; tiada medan = senyap
@@ -505,7 +519,13 @@ vid.addEventListener('ended', function () { videoTamat = true; if (videoMain) vi
 vid.addEventListener('error', function () { if (videoMain) { rosak[videoMain] = Date.now(); videoTerakhir[videoMain] = Date.now(); } videoTamat = true; });
 function hentiVideo() { vid.classList.remove('aktif'); try { vid.pause(); } catch (e) {} videoMain = null; }
 
-var rosak = {}, imgs = [document.getElementById('imgA'), document.getElementById('imgB')], lapis = 0, slaidIdx = -1, slaidSejak = 0, slaidUrl = null;
+var rosak = {}, imgs = [document.getElementById('imgA'), document.getElementById('imgB')], lapis = 0, slaidIdx = -1, slaidSejak = 0, slaidUrl = null, slaidItem = null;
+function penuhUntuk(x) {   // tetapan skrin penuh bagi slaid ini (ikut Kedudukan, 5 aksara awal nama fail); video tidak
+  if (!x || x.video) return null;
+  var k = String(x.fail || x.url.split('/').pop()).slice(0, 5);
+  for (var i = 0; i < (TETAPAN.SKRIN_PENUH || []).length; i++) if (TETAPAN.SKRIN_PENUH[i].kedudukan === k) return TETAPAN.SKRIN_PENUH[i];
+  return null;
+}
 imgs.forEach(function (im) { im.addEventListener('error', function () { if (im.dataset.src) rosak[im.dataset.src] = Date.now(); }); });
 function papar(url) {
   var nx = imgs[1 - lapis], cur = imgs[lapis];
@@ -522,23 +542,31 @@ function mainVideo(item) {
 function kemaskiniSlaid(t, sg) {
   var s = slaidAktif(t), kosong = document.getElementById('kosong');
   kosong.style.display = s.length ? 'none' : 'flex';
-  if (!s.length) { imgs.forEach(function (im) { im.classList.remove('aktif'); }); hentiVideo(); slaidUrl = null; return; }
+  if (!s.length) { imgs.forEach(function (im) { im.classList.remove('aktif'); }); hentiVideo(); slaidUrl = null; slaidItem = null; return; }
   var masih = s.findIndex(function (x) { return x.url === slaidUrl; });
   var kini_ = masih >= 0 ? s[masih] : null;
   // Skrin penuh (azan/iqamah/solat): video dihentikan sementara, disambung selepas itu
   if (kini_ && kini_.video) { if (sg) { if (!vid.paused) vid.pause(); return; } if (vid.paused && !videoTamat) vid.play().catch(function () {}); }
-  var tempoh = kini_ && kini_.video ? (videoTamat ? 0 : 5 * MIN) : TETAPAN.SLAID_SAAT * 1000;
+  var pk = penuhUntuk(kini_);
+  var tempoh = kini_ && kini_.video ? (videoTamat ? 0 : 5 * MIN) : (pk ? pk.saat : TETAPAN.SLAID_SAAT) * 1000;
   if (masih < 0 || Date.now() - slaidSejak >= tempoh) {
     if (kini_ && kini_.video && !videoTamat) videoTerakhir[kini_.url] = Date.now();
     // slaid semasa hilang (rosak/tamat): ambil yang kini berada di kedudukan yang sama, bukan mula semula dari awal
     slaidIdx = masih < 0 ? (slaidIdx < 0 ? 0 : slaidIdx % s.length) : (masih + 1) % s.length;
     if (masih >= 0 && slaidIdx === 0 && s.length > 1) majuGiliran();   // pusingan baru: tauliah seterusnya
     slaidSejak = Date.now();
-    var item = s[slaidIdx];
+    var item = s[slaidIdx]; slaidItem = item;
     if (item.video) mainVideo(item);
     else if (item.url !== slaidUrl || !imgs[lapis].classList.contains('aktif')) papar(item.url);
     var nxt = s[(slaidIdx + 1) % s.length]; if (!nxt.video) { var pm = new Image(); pm.src = nxt.url; }   // pramuat
-  } else slaidIdx = masih;
+  } else { slaidIdx = masih; slaidItem = kini_; }
+}
+function kemaskiniSlaidPenuh(t, sg, nx) {
+  var x = slaidItem, cur = imgs[lapis];
+  var mahu = !!penuhUntuk(x) && !sg && !siaranDipapar && !(nx && nx.T - t <= TETAPAN.DEKAT_MINIT * MIN)
+    && cur.classList.contains('aktif') && cur.dataset.src === x.url;   // hanya selepas gambar siap dimuat dalam bingkai
+  if (mahu) { var sp = $('spImg'); if (sp.dataset.src !== x.url) { sp.dataset.src = x.url; sp.src = x.url; } }
+  if (document.body.classList.contains('modSlaidPenuh') !== mahu) document.body.classList.toggle('modSlaidPenuh', mahu);
 }
 setInterval(function () { var now = Date.now(); for (var u in rosak) if (now - rosak[u] > 10 * MIN) delete rosak[u]; }, MIN);
 
@@ -735,6 +763,7 @@ function detik() {
 
   kemaskiniSiaran(t, j, sg);
   kemaskiniSlaid(t, sg || (siaranDipapar ? { mod: 'siaran' } : null));   // video dijeda semasa siaran
+  kemaskiniSlaidPenuh(t, sg, nx);
   kaki(t);
   muatSemulaHarian(t, sg);
 }
