@@ -5,7 +5,7 @@
 <meta name="google" content="notranslate">   <!-- darurat29: tiada popup Google Translate di kiosk -->
 <script>if(!/\/$/.test(location.pathname))location.replace(location.pathname+'/'+location.search+location.hash)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="pancawaktu-versi" content="20261203.darurat30">
+<meta name="pancawaktu-versi" content="20261203.darurat31">
 <meta name="robots" content="noindex">
 <title>PancaWaktu · Masjid Kampung Sungai Lang Baru</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -519,7 +519,7 @@ vid.addEventListener('ended', function () { videoTamat = true; if (videoMain) vi
 vid.addEventListener('error', function () { if (videoMain) { rosak[videoMain] = Date.now(); videoTerakhir[videoMain] = Date.now(); } videoTamat = true; });
 function hentiVideo() { vid.classList.remove('aktif'); try { vid.pause(); } catch (e) {} videoMain = null; }
 
-var rosak = {}, imgs = [document.getElementById('imgA'), document.getElementById('imgB')], lapis = 0, slaidIdx = -1, slaidSejak = 0, slaidUrl = null, slaidItem = null;
+var rosak = {}, imgs = [document.getElementById('imgA'), document.getElementById('imgB')], lapis = 0, slaidIdx = -1, slaidSejak = 0, slaidUrl = null, slaidItem = null, paparPada = 0;
 function penuhUntuk(x) {   // tetapan skrin penuh bagi slaid ini (ikut Kedudukan, 5 aksara awal nama fail); video tidak
   if (!x || x.video) return null;
   var k = String(x.fail || x.url.split('/').pop()).slice(0, 5);
@@ -529,7 +529,7 @@ function penuhUntuk(x) {   // tetapan skrin penuh bagi slaid ini (ikut Kedudukan
 imgs.forEach(function (im) { im.addEventListener('error', function () { if (im.dataset.src) rosak[im.dataset.src] = Date.now(); }); });
 function papar(url) {
   var nx = imgs[1 - lapis], cur = imgs[lapis];
-  nx.onload = function () { nx.classList.add('aktif'); cur.classList.remove('aktif'); lapis = 1 - lapis; if (videoMain) hentiVideo(); };
+  nx.onload = function () { nx.classList.add('aktif'); cur.classList.remove('aktif'); lapis = 1 - lapis; paparPada = Date.now(); if (videoMain) hentiVideo(); };
   nx.dataset.src = url; nx.src = url; slaidUrl = url;
 }
 function mainVideo(item) {
@@ -539,7 +539,7 @@ function mainVideo(item) {
   var j = vid.play(); if (j && j.catch) j.catch(function () { videoTamat = true; videoTerakhir[item.url] = Date.now(); });
   vid.classList.add('aktif'); imgs.forEach(function (im) { im.classList.remove('aktif'); });
 }
-function kemaskiniSlaid(t, sg) {
+function kemaskiniSlaid(t, sg, nx) {
   var s = slaidAktif(t), kosong = document.getElementById('kosong');
   kosong.style.display = s.length ? 'none' : 'flex';
   if (!s.length) { imgs.forEach(function (im) { im.classList.remove('aktif'); }); hentiVideo(); slaidUrl = null; slaidItem = null; return; }
@@ -557,16 +557,33 @@ function kemaskiniSlaid(t, sg) {
     slaidSejak = Date.now();
     var item = s[slaidIdx]; slaidItem = item;
     if (item.video) mainVideo(item);
+    else if (penuhUntuk(item) && bolehPenuh(t, sg, nx)) paparPenuh(item.url);   // darurat31: terus skrin penuh, tanpa singgah dalam bingkai
     else if (item.url !== slaidUrl || !imgs[lapis].classList.contains('aktif')) papar(item.url);
     var nxt = s[(slaidIdx + 1) % s.length]; if (!nxt.video) { var pm = new Image(); pm.src = nxt.url; }   // pramuat
   } else { slaidIdx = masih; slaidItem = kini_; }
 }
+/* darurat31: slaid skrin penuh dimuat terus ke #spImg dan pudar masuk dari slaid sebelumnya (satu langkah, tidak kecil dulu
+   dalam bingkai). Bingkai diisi gambar yang sama 0.7 s kemudian, di belakang skrin penuh, sebagai sandaran jika skrin penuh perlu
+   ditutup (5 minit sebelum waktu). Bila slaid seterusnya tiba, skrin penuh ditahan sehingga gambar itu siap dalam bingkai (maks 5 s). */
+function bolehPenuh(t, sg, nx) { return !sg && !siaranDipapar && !(nx && nx.T - t <= TETAPAN.DEKAT_MINIT * MIN); }
+function spSedia(url) { var sp = $('spImg'); return sp.dataset.src === url && sp.complete && sp.naturalWidth > 0; }
+function paparPenuh(url) {
+  var sp = $('spImg'); slaidUrl = url;
+  var siap = function () { setTimeout(function () { if (slaidUrl === url) papar(url); }, 700); };
+  if (spSedia(url)) { siap(); return; }
+  sp.onload = siap;
+  sp.onerror = function () { if (slaidUrl === url) papar(url); };   // gagal: cuba dalam bingkai (pengendali ralat bingkai tanda rosak)
+  sp.dataset.src = url; sp.src = url;
+}
 function kemaskiniSlaidPenuh(t, sg, nx) {
-  var x = slaidItem, cur = imgs[lapis];
-  var mahu = !!penuhUntuk(x) && !sg && !siaranDipapar && !(nx && nx.T - t <= TETAPAN.DEKAT_MINIT * MIN)
-    && cur.classList.contains('aktif') && cur.dataset.src === x.url;   // hanya selepas gambar siap dimuat dalam bingkai
-  if (mahu) { var sp = $('spImg'); if (sp.dataset.src !== x.url) { sp.dataset.src = x.url; sp.src = x.url; } }
-  if (document.body.classList.contains('modSlaidPenuh') !== mahu) document.body.classList.toggle('modSlaidPenuh', mahu);
+  var x = slaidItem, cur = imgs[lapis], sp = $('spImg'), boleh = bolehPenuh(t, sg, nx), sedang = document.body.classList.contains('modSlaidPenuh');
+  var mahu = !!penuhUntuk(x) && boleh && spSedia(x.url);
+  if (!mahu && penuhUntuk(x) && boleh && sp.dataset.src !== x.url && cur.classList.contains('aktif') && cur.dataset.src === x.url) { sp.dataset.src = x.url; sp.src = x.url; }   // dipilih semasa tidak boleh (cth siaran), kini boleh
+  // tahan sehingga slaid seterusnya siap dalam bingkai (termasuk pudar 1 s), supaya tidak nampak takwim kecil semasa keluar
+  var tahan = sedang && boleh && !mahu && Date.now() - slaidSejak < 5000
+    && ((cur.classList.contains('aktif') && cur.dataset.src === sp.dataset.src) || Date.now() - paparPada < 1000);
+  var papar_ = mahu || tahan;
+  if (sedang !== papar_) document.body.classList.toggle('modSlaidPenuh', papar_);
 }
 setInterval(function () { var now = Date.now(); for (var u in rosak) if (now - rosak[u] > 10 * MIN) delete rosak[u]; }, MIN);
 
@@ -762,7 +779,7 @@ function detik() {
   akhirMod = sg ? sg.mod : '';
 
   kemaskiniSiaran(t, j, sg);
-  kemaskiniSlaid(t, sg || (siaranDipapar ? { mod: 'siaran' } : null));   // video dijeda semasa siaran
+  kemaskiniSlaid(t, sg || (siaranDipapar ? { mod: 'siaran' } : null), nx);   // video dijeda semasa siaran
   kemaskiniSlaidPenuh(t, sg, nx);
   kaki(t);
   muatSemulaHarian(t, sg);
