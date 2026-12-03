@@ -5,7 +5,7 @@
 <meta name="google" content="notranslate">   <!-- darurat29: tiada popup Google Translate di kiosk -->
 <script>if(!/\/$/.test(location.pathname))location.replace(location.pathname+'/'+location.search+location.hash)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="pancawaktu-versi" content="20261203.darurat32">
+<meta name="pancawaktu-versi" content="20261203.darurat33">
 <meta name="robots" content="noindex">
 <title>PancaWaktu · Masjid Kampung Sungai Lang Baru</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -606,10 +606,13 @@ setInterval(function () { var now = Date.now(); for (var u in rosak) if (now - r
    • Jumaat: isyarat Solat (adegan SOLAT VIEW / butang telefon) → skrin solat 15 minit mulai saat itu, kemudian slaid.
      Siaran yang masih hidup selepas itu (wirid/doa) tidak dipapar semula; perlu isyarat Siaran baharu. Batal = tarik balik.
    • Isyarat Siaran lebih lama daripada MAKS_MINIT diabaikan (Virtual Camera terlupa dimatikan).
-   • Status tidak dapat dibaca > 15 saat → kembali ke paparan biasa. Skrin tidak pernah tergantung pada siaran mati. */
+   • Status tidak dapat dibaca > 15 saat → kembali ke paparan biasa. Skrin tidak pernah tergantung pada siaran mati.
+   • Tinjauan adaptif (3 Dis): 3 s bila siaran aktif, 10 minit selepas isyarat berubah, atau Jumaat Zohor −30…+120 minit;
+     10 s pada masa lain. Kuota Worker percuma (100k sehari) dikongsi seluruh akaun: ±28,800 → ±10,000 sehari bagi satu TV. */
 var SUIS = {
   STATUS: ['https://suis-tv-mkslb.madib-wasit.workers.dev/status', '/suis-tv/status'],   // kedua: melalui Vercel (sandaran)
-  SELANG: 3000, BASI: 15000, MAKS_MINIT: 180,
+  SELANG: 3000, SELANG_LAMBAT: 10000, PANTAS_MINIT: 10,   // tinjauan adaptif (lihat di atas)
+  BASI: 15000, BASI_LAMBAT: 25000, MAKS_MINIT: 180,          // BASI_LAMBAT: semasa tiada siaran (tinjauan 10 s)
   MASUK_SAAT: 4,          // iframe dimuat dahulu, dipapar selepas 4 s (elak skrin hitam semasa VDO.Ninja bersambung)
   LEPAS_MINIT: 2,         // iframe dibuang 2 minit selepas siaran tamat (jimat CPU PC OBS)
   SOLAT_JUMAAT: { sebelumMinit: 30, selepasMinit: 120 }   // isyarat solat Jumaat sah dalam julat ini dari waktu Zohor
@@ -619,17 +622,36 @@ var vdoId = (function () {
   if (q.has('vdo')) { var v = (q.get('vdo') || '').trim(); if (v && !/^[\w-]{1,64}$/.test(v)) v = ''; tulis('vdo', v || null); return v; }
   return baca('vdo') || '';
 })();
-var suisS = null, suisPada = 0, suisIdx = 0, siaranDipapar = false, iframeSejak = 0, tidakMahuSejak = 0;
+var suisS = null, suisPada = 0, suisIdx = 0, siaranDipapar = false, iframeSejak = 0, tidakMahuSejak = 0, suisUbah = 0, suisSelang = SUIS.SELANG;
 function suisHidup() { return !!vdoId; }
-function suisBaru() { return suisS && Date.now() - suisPada < SUIS.BASI; }
+function suisAktif() { return !!(suisS && suisS.siaran && suisS.siaran.aktif); }
+function suisBaru() { return suisS && Date.now() - suisPada < (suisAktif() ? SUIS.BASI : SUIS.BASI_LAMBAT); }
+function capSuis(j) { return j ? [j.mod, j.siaran.aktif, j.siaran.sejak, j.solat ? j.solat.at : 0].join('|') : ''; }
+// 3 s bila perlu respons pantas, 10 s pada masa lain
+function selangSuis() {
+  if (!suisS) return SUIS.SELANG;                                          // belum ada status: cepat dapatkan
+  if (suisAktif()) return SUIS.SELANG;
+  var now = Date.now(), akhir = Math.max(suisUbah, suisS.siaran.sejak || 0, suisS.solat ? suisS.solat.at : 0);
+  if (now - akhir < SUIS.PANTAS_MINIT * MIN) return SUIS.SELANG;
+  var t = kini(), j = jadual(kunci(t));
+  if (j && j.jumaat && j.r.zohor) {
+    var Z = pada(kunci(t), j.r.zohor);
+    if (t >= Z - SUIS.SOLAT_JUMAAT.sebelumMinit * MIN && t <= Z + SUIS.SOLAT_JUMAAT.selepasMinit * MIN) return SUIS.SELANG;
+  }
+  return SUIS.SELANG_LAMBAT;
+}
 function tinjauSuis() {
   if (!suisHidup()) return;
   var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, 4000) : 0;
   fetch(SUIS.STATUS[suisIdx] + '?t=' + Date.now(), { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-    .then(function (j) { if (!j || !j.siaran) throw new Error('format'); suisS = j; suisPada = Date.now(); })
+    .then(function (j) {
+      if (!j || !j.siaran) throw new Error('format');
+      if (suisS && capSuis(j) !== capSuis(suisS)) suisUbah = Date.now();     // isyarat berubah (termasuk Batal)
+      suisS = j; suisPada = Date.now();
+    })
     .catch(function () { suisIdx = (suisIdx + 1) % SUIS.STATUS.length; })   // cuba jalan satu lagi pada tinjauan seterusnya
-    .then(function () { clearTimeout(tm); setTimeout(tinjauSuis, SUIS.SELANG); });
+    .then(function () { clearTimeout(tm); suisSelang = selangSuis(); setTimeout(tinjauSuis, suisSelang); });
 }
 function suisDengar() { return suisHidup() && suisBaru() && (suisS.mod === 'aktif' || suisUji); }
 // Isyarat solat Jumaat yang sah hari ini (null jika tiada)
@@ -901,7 +923,7 @@ if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWor
 
 // ?ujibunyi : main beep sekali 3 saat selepas dimuat (uji kuat bunyi di dewan), walaupun beep dimatikan
 if (/[?&]ujibunyi\b/.test(location.search)) { muatBeep(); setTimeout(function () { mainBeep('uji'); }, 3000); }
-window.PancaWaktu = { TETAPAN: TETAPAN, jadual: jadual, kini: kini, status: status, semakVersi: semakVersi, versi: VERSI, beepLog: beepLog, mainBeep: mainBeep, video: function () { return Object.keys(blobVideo); }, suis: function () { return { vdo: !!vdoId, uji: suisUji, status: suisS, baru: suisBaru(), dipapar: siaranDipapar }; } };
+window.PancaWaktu = { TETAPAN: TETAPAN, jadual: jadual, kini: kini, status: status, semakVersi: semakVersi, versi: VERSI, beepLog: beepLog, mainBeep: mainBeep, video: function () { return Object.keys(blobVideo); }, suis: function () { return { vdo: !!vdoId, uji: suisUji, status: suisS, baru: suisBaru(), dipapar: siaranDipapar, selang: suisSelang }; } };
 })();
 </script>
 </body>
