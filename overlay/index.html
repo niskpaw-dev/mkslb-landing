@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="overlay-versi" content="20261204.1">
+<meta name="overlay-versi" content="20261204.2">
 <title>Overlay Siaran MKSLB</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -659,9 +659,13 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
   var LT_AKTIF = P.get('lt') === '1' && MOD === 'siaran' && GAYA !== 'khutbah';
   /* Nama penuh penceramah ikut kunci ustaz Takwim. Tambah di sini bila ada nama baharu. */
   /* Kunci = kunci ustaz Takwim ATAU nama ringkas (huruf kecil) untuk penceramah jemputan */
-  var NAMA_PENUH = {
-    naim:'Ustaz Muhammad Naim bin Sadoon', aziz:'Ustaz Abd Aziz bin Mahmood', rumaizi:'Ustaz Rumaizi bin Ahmad',
-    wahidan:'Ustaz Wahidan bin Ahmad', hidayat:'Ustaz Mohd Hidayat bin Mohd Suhaimi'
+  var NAMA_PENUH = {   /* senarai Adib 4 Dis 2026 */
+    naim:'Ustaz Muhammad Naim bin Sadoon', sharif:'Ustaz Mohd Sharif bin Saring', khair:'Ustaz Mohammad Khair bin Zainal',
+    ramli:'Ustaz Ramli bin Sidom', naudi:'Ustaz Mohd Naudi Haqqi bin Ahmad', rumaizi:'Ustaz Rumaizi bin Ahmad',
+    hazren:'Ustaz Hazren bin Ahmad', wahidan:'Ustaz Wahidan bin Ahmad', redzuan:'Ustaz Mohd Redzuan bin Samsudin',
+    aiman:'Ustaz Muhammad Aiman bin Mohamad Rafee', hafizin:'Ustaz Hafizin bin Tanawi', aziz:'Ustaz Abd Aziz bin Mahmood',
+    hanis:'Ustazah Hanis Humaira', shamsiah:'Ustazah Shamsiah binti Husin',
+    hidayat:'Ustaz Mohd Hidayat bin Mohd Suhaimi'
   };
   var GELARAN = { 'Ust':'Ustaz', 'Usth':'Ustazah', 'Ustazah':'Ustazah', 'Ustaz':'Ustaz' };
   var KUNCI_LT = 'mkslb-lt';
