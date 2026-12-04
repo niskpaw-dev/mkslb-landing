@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="overlay-versi" content="20261204.3">
+<meta name="overlay-versi" content="20261204.4">
 <title>Overlay Siaran MKSLB</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -667,6 +667,13 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     zainal:'Ustaz Zainal Abidin bin Mohamad Yusof', hanis:'Ustazah Hanis Humaira', shamsiah:'Ustazah Shamsiah binti Husin',
     hidayat:'Ustaz Mohd Hidayat bin Mohd Suhaimi'
   };
+  /* Tajuk pengajian setiap penceramah (senarai Adib 4 Dis 2026); mengatasi tajuk ringkas Takwim */
+  var TAJUK_PENUH = {
+    naim:'Pengajian Umum', sharif:'Munyatul Musolli', khair:'Al-Kabair | Dosa-Dosa Besar', ramli:'Dasar-Dasar Ilmu Dakwah',
+    naudi:'Tasawwur Islam', rumaizi:'Ulum Al-Hadis', hazren:'Aqidah Ahli Sunnah Wal Jamaah', wahidan:'Fiqh Al-Sirah',
+    redzuan:'Faham Faraidh', aiman:'Halaqah Al-Quran', hafizin:'Matan Jauharah Tauhid', aziz:'Nasihat Agama dan Wasiat Iman',
+    hanis:'Talaqqi Al-Quran', shamsiah:'Tadabbur Al-Quran', zainal:'Halal dan Haram Dalam Islam'
+  };
   var GELARAN = { 'Ust':'Ustaz', 'Usth':'Ustazah', 'Ustazah':'Ustazah', 'Ustaz':'Ustaz' };
   var KUNCI_LT = 'mkslb-lt';
   function bacaLT(){ try { return JSON.parse(localStorage.getItem(KUNCI_LT)) || {}; } catch(e) { return {}; } }
@@ -696,13 +703,13 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     var ov = ((TK.overrides || {})[y + '-' + m] || {})[d];
     var jenisAsas = tp.p ? tp.j : (wd === 6 ? 'perdana' : 'maghrib');
     if (ov) {
-      if (ov.type === 'ustaz' && U[ov.key]) calon.push({ jenis:jenisAsas, nama:namaPaparan(ov.key, U[ov.key].g, U[ov.key].n), tajuk:tp.t || U[ov.key].s || '' });
+      if (ov.type === 'ustaz' && U[ov.key]) calon.push({ jenis:jenisAsas, nama:namaPaparan(ov.key, U[ov.key].g, U[ov.key].n), tajuk:TAJUK_PENUH[ov.key] || tp.t || U[ov.key].s || '' });
       else if (ov.type === 'custom') calon.push({ jenis:jenisAsas, nama:namaPaparan(null, ov.gelaran, ov.nama), tajuk:ov.tajuk || '' });
     } else if (tp.p && tp.j !== 'kahfi') {
-      var k = tp.p[o]; if (k && U[k]) calon.push({ jenis:tp.j, nama:namaPaparan(k, U[k].g, U[k].n), tajuk:tp.t || U[k].s || '' });
+      var k = tp.p[o]; if (k && U[k]) calon.push({ jenis:tp.j, nama:namaPaparan(k, U[k].g, U[k].n), tajuk:TAJUK_PENUH[k] || tp.t || U[k].s || '' });
     }
     var dh = bl.dhuha || TK.dhuha;
-    if (wd === 3 && dh && dh.rabu === o) { var sk = T.dhuha || 'sharif'; if (U[sk]) calon.push({ jenis:'dhuha', nama:namaPaparan(sk, U[sk].g, U[sk].n), tajuk:'Kuliah Dhuha Muslimat' }); }
+    if (wd === 3 && dh && dh.rabu === o) { var sk = T.dhuha || 'sharif'; if (U[sk]) calon.push({ jenis:'dhuha', nama:namaPaparan(sk, U[sk].g, U[sk].n), tajuk:TAJUK_PENUH[sk] || 'Kuliah Dhuha Muslimat' }); }
     var pd = bl.perdana || TK.perdana;
     if (wd === 6 && pd && pd.sabtu === o && (pd.ceramah || pd.photo) && !ov) calon.push({ jenis:'perdana', nama:pd.penuh ? ((GELARAN[pd.gelaran] || pd.gelaran || 'Ustaz') + ' ' + pd.penuh) : namaPaparan(null, pd.gelaran, pd.ceramah), tajuk:'Kuliah Perdana' });
     /* pilih ikut masa: pagi (subuh/dhuha), malam (maghrib/halaqah/perdana) */
