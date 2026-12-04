@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="overlay-versi" content="20261204.4">
+<meta name="overlay-versi" content="20261204.5">
 <title>Overlay Siaran MKSLB</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -674,6 +674,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     redzuan:'Faham Faraidh', aiman:'Halaqah Al-Quran', hafizin:'Matan Jauharah Tauhid', aziz:'Nasihat Agama dan Wasiat Iman',
     hanis:'Talaqqi Al-Quran', shamsiah:'Tadabbur Al-Quran', zainal:'Halal dan Haram Dalam Islam'
   };
+  var TAJUK_DHUHA = 'Kitab Akhlak Mulia';   /* Kuliah Dhuha Muslimat (Adib 4 Dis) */
   var GELARAN = { 'Ust':'Ustaz', 'Usth':'Ustazah', 'Ustazah':'Ustazah', 'Ustaz':'Ustaz' };
   var KUNCI_LT = 'mkslb-lt';
   function bacaLT(){ try { return JSON.parse(localStorage.getItem(KUNCI_LT)) || {}; } catch(e) { return {}; } }
@@ -709,7 +710,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
       var k = tp.p[o]; if (k && U[k]) calon.push({ jenis:tp.j, nama:namaPaparan(k, U[k].g, U[k].n), tajuk:TAJUK_PENUH[k] || tp.t || U[k].s || '' });
     }
     var dh = bl.dhuha || TK.dhuha;
-    if (wd === 3 && dh && dh.rabu === o) { var sk = T.dhuha || 'sharif'; if (U[sk]) calon.push({ jenis:'dhuha', nama:namaPaparan(sk, U[sk].g, U[sk].n), tajuk:TAJUK_PENUH[sk] || 'Kuliah Dhuha Muslimat' }); }
+    if (wd === 3 && dh && dh.rabu === o) { var sk = T.dhuha || 'sharif'; if (U[sk]) calon.push({ jenis:'dhuha', nama:namaPaparan(sk, U[sk].g, U[sk].n), tajuk:TAJUK_DHUHA }); }
     var pd = bl.perdana || TK.perdana;
     if (wd === 6 && pd && pd.sabtu === o && (pd.ceramah || pd.photo) && !ov) calon.push({ jenis:'perdana', nama:pd.penuh ? ((GELARAN[pd.gelaran] || pd.gelaran || 'Ustaz') + ' ' + pd.penuh) : namaPaparan(null, pd.gelaran, pd.ceramah), tajuk:'Kuliah Perdana' });
     /* pilih ikut masa: pagi (subuh/dhuha), malam (maghrib/halaqah/perdana) */
