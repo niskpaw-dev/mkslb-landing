@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="overlay-versi" content="20261204.5">
+<meta name="overlay-versi" content="20261204.6">
 <title>Overlay Siaran MKSLB</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -722,11 +722,14 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     return null;
   }
 
+  /* Isian manual penceramah hanya sah untuk sesi yang sama (tarikh + pagi/petang/malam); sesi lain kembali ikut Takwim */
+  function sesiKini(t){ var b = bahagian(t); return b.kunci + (b.h < 12 ? 'P' : b.h < 17 ? 'T' : 'M'); }
+  function manualSah(s, t){ return !!(s && s.manual && s.nama && s.sesi === sesiKini(t)); }
   function teksLT(slot, t){
     var s = (ltState.slot || {})[slot] || {};
     if (slot === 'penceramah') {
-      if (s.manual && s.nama) return { atas:s.nama, bawah:s.tajuk || '' };
-      var pt = programTakwim(t); return pt ? { atas:pt.nama, bawah:pt.tajuk } : (s.nama ? { atas:s.nama, bawah:s.tajuk || '' } : null);
+      if (manualSah(s, t)) return { atas:s.nama, bawah:s.tajuk || '' };
+      var pt = programTakwim(t); return pt ? { atas:pt.nama, bawah:pt.tajuk } : null;
     }
     if (slot === 'imam') return s.nama ? { atas:'Imam', bawah:s.nama } : null;
     if (slot === 'bilal') return s.nama ? { atas:'Bilal Bertugas', bawah:s.nama } : null;
@@ -735,7 +738,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
   var ltTerakhir = '';
   function lukisLT(t, b){
     if (!LT_AKTIF) return;
-    var slot = ltState.papar || null;
+    var slot = (ltState.papar && ltState.paparSesi === sesiKini(t)) ? ltState.papar : null;   /* Papar luput bila sesi bertukar */
     if (!slot && ltState.auto && (b.m % 5) === 0 && b.s < 15) slot = 'penceramah';
     var tx = slot ? teksLT(slot, t) : null, el = $('el-lt');
     if (tx) {
@@ -766,7 +769,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     $('lt-imam-preset').innerHTML = KHATIB_LALAI.map(function(n){ return '<button type="button">' + n + '</button>'; }).join('');
     function isiPenceramah(){
       var s = st.slot.penceramah || {};
-      if (s.manual) { $('lt-p-nama').value = s.nama || ''; $('lt-p-tajuk').value = s.tajuk || ''; $('lt-p-sumber').textContent = 'Diisi manual'; return; }
+      if (manualSah(s, kini())) { $('lt-p-nama').value = s.nama || ''; $('lt-p-tajuk').value = s.tajuk || ''; $('lt-p-sumber').textContent = 'Diisi manual (sesi ini sahaja)'; return; }
       var pt = programTakwim(kini());
       $('lt-p-nama').value = pt ? pt.nama : ''; $('lt-p-tajuk').value = pt ? pt.tajuk : '';
       $('lt-p-sumber').textContent = pt ? 'Dari Takwim (' + pt.jenis + ')' : (TK ? 'Tiada kuliah dalam Takwim waktu ini' : 'Memuat Takwim…');
@@ -776,6 +779,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
       $('lt-i-nama').value = (st.slot.imam || {}).nama || '';
       $('lt-b-nama').value = (st.slot.bilal || {}).nama || '';
       $('lt-auto').checked = !!st.auto;
+      if (st.papar && st.paparSesi !== sesiKini(kini())) st.papar = null;
       ['penceramah','imam','bilal'].forEach(function(k){ $('slot-' + k).classList.toggle('aktif', st.papar === k); });
       [].forEach.call($('lt-imam-preset').children, function(bt){ bt.classList.toggle('aktif', bt.textContent === (st.slot.imam || {}).nama); });
       var lab = { penceramah:'Penceramah', imam:'Imam', bilal:'Bilal' };
@@ -785,7 +789,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     function ambilPenceramah(){
       var pt = programTakwim(kini()), n = $('lt-p-nama').value.trim(), tj = $('lt-p-tajuk').value.trim();
       var manual = !pt || n !== pt.nama || tj !== pt.tajuk;
-      st.slot.penceramah = manual ? { manual:true, nama:n, tajuk:tj } : {};
+      st.slot.penceramah = manual ? { manual:true, nama:n, tajuk:tj, sesi:sesiKini(kini()) } : {};
     }
     [].forEach.call(document.querySelectorAll('[data-papar]'), function(bt){
       bt.onclick = function(){
@@ -796,18 +800,18 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
           var nb = $('lt-b-nama').value.trim(); st.slot.bilal = { nama:nb };
           if (nb) { bilalSej = [nb].concat(bilalSej.filter(function(x){ return x !== nb; })).slice(0, 8); try { localStorage.setItem('mkslb-bilal-sejarah', JSON.stringify(bilalSej)); } catch(e) {} }
         }
-        st.papar = k; hantar('Dipapar');
+        st.papar = k; st.paparSesi = sesiKini(kini()); hantar('Dipapar');
       };
     });
     [].forEach.call($('lt-imam-preset').children, function(bt){
-      bt.onclick = function(){ $('lt-i-nama').value = bt.textContent; st.slot.imam = { nama:bt.textContent }; st.papar = 'imam'; hantar('Dipapar'); };
+      bt.onclick = function(){ $('lt-i-nama').value = bt.textContent; st.slot.imam = { nama:bt.textContent }; st.papar = 'imam'; st.paparSesi = sesiKini(kini()); hantar('Dipapar'); };
     });
     $('lt-p-takwim').onclick = function(){ st.slot.penceramah = {}; isiPenceramah(); hantar('Ikut Takwim'); };
     $('lt-sorok').onclick = function(){ st.papar = null; hantar('Disorok'); };
     $('lt-auto').onchange = function(){ st.auto = $('lt-auto').checked; hantar(st.auto ? 'Auto 5 minit ON' : 'Auto OFF'); };
     segar();
     /* Takwim siap dimuat selepas fetch: kemas kini sekali */
-    var cuba = 0, tunggu = setInterval(function(){ cuba++; if (TK || cuba > 20) { clearInterval(tunggu); if (!(st.slot.penceramah || {}).manual) isiPenceramah(); } }, 500);
+    var cuba = 0, tunggu = setInterval(function(){ cuba++; if (TK || cuba > 20) { clearInterval(tunggu); if (!manualSah(st.slot.penceramah, kini())) isiPenceramah(); } }, 500);
   }
   if (MOD === 'operator') sediaDockLT();
 
