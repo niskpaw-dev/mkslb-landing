@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="overlay-versi" content="20261204.7">
+<meta name="overlay-versi" content="20261204.8">
 <title>Overlay Siaran MKSLB</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -129,10 +129,13 @@ body{background:transparent;color:var(--krim);font-family:var(--sans);-webkit-fo
 .pp-tarikh .kh-hari,.pp-tarikh .kh-hijri{font-size:26px}
 .pp-sisip{position:absolute;border:2px solid var(--emas);box-shadow:0 0 0 5px rgba(4,20,14,.85),0 0 0 6px rgba(217,185,107,.35)}
 /* ===== lower third MKSLB (&lt=1) ===== */
-.lt{position:absolute;left:56px;bottom:100px;display:flex;align-items:stretch;z-index:3;
-  opacity:0;transform:translateX(-24px);transition:opacity .55s ease,transform .55s ease;pointer-events:none}
-.lt.papar{opacity:1;transform:none}
-.lt-bar{width:6px;background:var(--emas)}
+.lt{position:absolute;left:56px;bottom:100px;display:flex;align-items:stretch;z-index:3;pointer-events:none;
+  opacity:0;transition:opacity .25s ease .3s}
+.lt.papar{opacity:1;transition:opacity .2s ease}
+.lt-bar{width:6px;background:var(--emas);transform:scaleY(0);transform-origin:bottom;transition:transform .3s ease .15s}
+.lt.papar .lt-bar{transform:scaleY(1);transition:transform .3s ease}
+.lt-isi{clip-path:inset(0 100% 0 0);transition:clip-path .35s cubic-bezier(.6,0,.4,1)}
+.lt.papar .lt-isi{clip-path:inset(0 0 0 0);transition:clip-path .5s cubic-bezier(.2,.7,.2,1) .2s}
 .lt-isi{background:rgba(4,20,14,.92);padding:16px 30px 17px 24px;display:flex;flex-direction:column;justify-content:center;gap:6px;max-width:1100px}
 .lt-atas{font-family:var(--sans);font-weight:700;font-size:42px;line-height:1.08;color:var(--krim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lt-bawah{font-family:var(--sans);font-weight:600;font-size:32px;line-height:1.1;color:var(--emas);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -303,7 +306,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
         <label class="op-cek"><input type="checkbox" id="lt-auto"> Papar sendiri setiap 5 minit (15 saat)</label>
       </div>
       <div class="op-slot" id="slot-imam">
-        <label>Imam</label>
+        <label>Khatib / Imam</label>
         <div class="op-preset" id="lt-imam-preset"></div>
         <input id="lt-i-nama" list="op-senarai-khatib" placeholder="Nama imam" autocomplete="off">
         <button type="button" class="utama" data-papar="imam">Papar</button>
@@ -733,21 +736,28 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
       if (manualSah(s, t)) return { atas:s.nama, bawah:s.tajuk || '' };
       var pt = programTakwim(t); return pt ? { atas:pt.nama, bawah:pt.tajuk } : null;
     }
-    if (slot === 'imam') return s.nama ? { atas:'Imam', bawah:s.nama } : null;
+    if (slot === 'imam') return s.nama ? { atas:'Khatib / Imam', bawah:s.nama } : null;   /* solat disiar hanya Jumaat & Raya */
     if (slot === 'bilal') return s.nama ? { atas:'Bilal Bertugas', bawah:s.nama } : null;
     return null;
   }
-  var ltTerakhir = '';
+  var ltTerakhir = '', ltTukarSehingga = 0;
   function lukisLT(t, b){
     if (!LT_AKTIF) return;
     var slot = (ltState.papar && ltState.paparSesi === sesiKini(t)) ? ltState.papar : null;   /* Papar luput bila sesi bertukar */
     if (!slot && ltState.auto && (b.m % 5) === 0 && b.s < 15) slot = 'penceramah';
-    var tx = slot ? teksLT(slot, t) : null, el = $('el-lt');
-    if (tx) {
-      var sig = tx.atas + '|' + tx.bawah;
-      if (sig !== ltTerakhir) { $('lt-atas').textContent = tx.atas; $('lt-bawah').textContent = tx.bawah; ltTerakhir = sig; }
-      el.classList.add('papar');
-    } else el.classList.remove('papar');
+    var tx = slot ? teksLT(slot, t) : null, el = $('el-lt'), skrg = Date.now();
+    if (skrg < ltTukarSehingga) return;                       /* sedang animasi keluar */
+    if (!tx) { el.classList.remove('papar'); return; }
+    var sig = tx.atas + '|' + tx.bawah;
+    if (sig !== ltTerakhir) {
+      if (el.classList.contains('papar')) {                   /* tukar orang: keluar dulu, kemudian masuk dengan teks baharu */
+        el.classList.remove('papar'); ltTukarSehingga = skrg + 650; ltTerakhir = '';
+        return;
+      }
+      $('lt-atas').textContent = tx.atas; $('lt-bawah').textContent = tx.bawah; ltTerakhir = sig;
+      void el.offsetWidth;
+    }
+    el.classList.add('papar');
   }
   if (LT_AKTIF) {
     muatTakwim();
@@ -786,7 +796,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
       ['penceramah','imam','bilal'].forEach(function(k){ $('slot-' + k).classList.toggle('aktif', st.papar === k); });
       [].forEach.call($('lt-imam-preset').children, function(bt){ bt.classList.toggle('aktif', bt.textContent === (st.slot.imam || {}).nama); });
       [].forEach.call($('lt-bilal-preset').children, function(bt){ bt.classList.toggle('aktif', bt.textContent === (st.slot.bilal || {}).nama); });
-      var lab = { penceramah:'Penceramah', imam:'Imam', bilal:'Bilal' };
+      var lab = { penceramah:'Penceramah', imam:'Khatib/Imam', bilal:'Bilal' };
       $('op-lt-ringkas').textContent = 'Lower third' + (st.papar ? ' · ' + lab[st.papar] + ' dipapar' : (st.auto ? ' · auto 5 minit' : ''));
     }
     function hantar(mesej){ simpanLT(st); ltState = st; segar(); $('lt-sah').textContent = mesej + ' · ' + new Date().toLocaleTimeString('ms-MY', { hour:'2-digit', minute:'2-digit' }); }
