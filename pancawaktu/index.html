@@ -5,7 +5,7 @@
 <meta name="google" content="notranslate">   <!-- darurat29: tiada popup Google Translate di kiosk -->
 <script>if(!/\/$/.test(location.pathname))location.replace(location.pathname+'/'+location.search+location.hash)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="pancawaktu-versi" content="20261203.darurat33">
+<meta name="pancawaktu-versi" content="20261204.darurat34">
 <meta name="robots" content="noindex">
 <title>PancaWaktu · Masjid Kampung Sungai Lang Baru</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -603,7 +603,9 @@ setInterval(function () { var now = Date.now(); for (var u in rosak) if (now - r
    • Siaran dipapar bila isyarat Siaran aktif (Virtual Camera hidup / butang telefon).
    • Siaran menang selagi isyarat Siaran aktif, termasuk semasa azan, iqamah, khutbah dan skrin solat (pilihan B, Adib 29 Nov:
      TV ruang muslimat perlu terus papar kuliah yang melepasi iqamah). Skrin solat keluar bila Virtual Camera dimatikan.
-   • Jumaat: isyarat Solat (adegan SOLAT VIEW / butang telefon) → skrin solat 15 minit mulai saat itu, kemudian slaid.
+   • Isyarat Solat (adegan SOLAT VIEW / butang telefon), SETIAP HARI (Adib 4 Dis: gambar SOLAT VIEW tidak dipapar di TV):
+     skrin solat penuh 15 minit mulai saat itu, kemudian slaid. Waktu ditentukan daripada waktu solat terakhir sebelum
+     isyarat (Jumaat: Solat Jumaat, sah Zohor −30…+120 minit; hari lain: sah hingga 120 minit selepas masuk waktu).
      Siaran yang masih hidup selepas itu (wirid/doa) tidak dipapar semula; perlu isyarat Siaran baharu. Batal = tarik balik.
    • Isyarat Siaran lebih lama daripada MAKS_MINIT diabaikan (Virtual Camera terlupa dimatikan).
    • Status tidak dapat dibaca > 15 saat → kembali ke paparan biasa. Skrin tidak pernah tergantung pada siaran mati.
@@ -654,26 +656,39 @@ function tinjauSuis() {
     .then(function () { clearTimeout(tm); suisSelang = selangSuis(); setTimeout(tinjauSuis, suisSelang); });
 }
 function suisDengar() { return suisHidup() && suisBaru() && (suisS.mod === 'aktif' || suisUji); }
-// Isyarat solat Jumaat yang sah hari ini (null jika tiada)
-function solatJumaat(t, j) {
-  if (!suisDengar() || !j || !j.jumaat || !suisS.solat || !j.r.zohor) return null;
-  var at = suisS.solat.at, Z = pada(kunci(t), j.r.zohor);
-  if (kunci(at) !== kunci(t) || at < Z - SUIS.SOLAT_JUMAAT.sebelumMinit * MIN || at > Z + SUIS.SOLAT_JUMAAT.selepasMinit * MIN) return null;
-  return at;
+// Isyarat solat yang sah hari ini: { at, w, minit } atau null
+function solatIsyarat(t, j) {
+  if (!suisDengar() || !j || !suisS.solat) return null;
+  var at = suisS.solat.at, k = kunci(t);
+  if (kunci(at) !== k) return null;
+  if (j.jumaat && j.r.zohor) {
+    var Z = pada(k, j.r.zohor);
+    if (at >= Z - SUIS.SOLAT_JUMAAT.sebelumMinit * MIN && at <= Z + SUIS.SOLAT_JUMAAT.selepasMinit * MIN)
+      return { at: at, w: 'jumaat', minit: TETAPAN.JUMAAT.solatMinit };
+  }
+  // waktu solat terakhir yang masuk sebelum isyarat (beri 30 minit awal); sah hingga 120 minit selepas masuk waktu
+  var w = null, T = 0;
+  LIMA.forEach(function (x) {
+    if (!j.r[x] || (j.jumaat && x === 'zohor')) return;
+    var Tx = pada(k, j.r[x]);
+    if (Tx <= at + SUIS.SOLAT_JUMAAT.sebelumMinit * MIN && Tx > T) { T = Tx; w = x; }
+  });
+  if (!w || at - T > SUIS.SOLAT_JUMAAT.selepasMinit * MIN) return null;
+  return { at: at, w: w, minit: TETAPAN.SOLAT_MINIT };
 }
-// Jumaat: isyarat solat menggantikan segmen khutbah/solat berjadual
+// Isyarat solat menggantikan segmen iqamah/khutbah/solat berjadual waktu itu
 function segmenSuis(t, j, sg) {
-  var at = solatJumaat(t, j);
-  if (at === null) return sg;
-  if (t >= at && t < at + TETAPAN.JUMAAT.solatMinit * MIN) return { mod: 'solat', w: 'jumaat', a: at, b: at + TETAPAN.JUMAAT.solatMinit * MIN };
-  return sg && sg.w === 'jumaat' && sg.mod !== 'azan' && t >= at ? null : sg;   // selepas skrin solat isyarat: slaid, bukan solat berjadual
+  var si = solatIsyarat(t, j);
+  if (!si) return sg;
+  if (t >= si.at && t < si.at + si.minit * MIN) return { mod: 'solat', w: si.w, a: si.at, b: si.at + si.minit * MIN };
+  return sg && sg.w === si.w && sg.mod !== 'azan' && t >= si.at ? null : sg;   // selepas skrin solat isyarat: slaid, bukan solat berjadual
 }
 function mahuSiaran(t, j, sg) {
   if (!suisDengar()) return false;
   var s = suisS.siaran;
-  if (!s || !s.aktif || !s.sejak || Date.now() - s.sejak > SUIS.MAKS_MINIT * MIN) return false;
-  var at = solatJumaat(t, j);
-  if (at !== null && at >= s.sejak) return false;          // Jumaat: selepas isyarat solat, siaran lama tidak naik semula
+  if (!s || !s.aktif || !s.sejak || t - s.sejak > SUIS.MAKS_MINIT * MIN) return false;   // t = kini() (sama dengan Date.now() kecuali ?uji)
+  var si = solatIsyarat(t, j);
+  if (si && si.at >= s.sejak) return false;                // selepas isyarat solat, siaran lama tidak naik semula
   return true;
 }
 function kemaskiniSiaran(t, j, sg) {
