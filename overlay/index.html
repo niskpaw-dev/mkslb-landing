@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="overlay-versi" content="20261204.6">
+<meta name="overlay-versi" content="20261204.7">
 <title>Overlay Siaran MKSLB</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -310,6 +310,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
       </div>
       <div class="op-slot" id="slot-bilal">
         <label>Bilal bertugas</label>
+        <div class="op-preset" id="lt-bilal-preset"></div>
         <input id="lt-b-nama" list="lt-senarai-bilal" placeholder="Tuan Bilal …" autocomplete="off">
         <datalist id="lt-senarai-bilal"></datalist>
         <button type="button" class="utama" data-papar="bilal">Papar</button>
@@ -674,6 +675,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     redzuan:'Faham Faraidh', aiman:'Halaqah Al-Quran', hafizin:'Matan Jauharah Tauhid', aziz:'Nasihat Agama dan Wasiat Iman',
     hanis:'Talaqqi Al-Quran', shamsiah:'Tadabbur Al-Quran', zainal:'Halal dan Haram Dalam Islam'
   };
+  var BILAL_LALAI = ['Tuan Bilal Faizal','Tuan Bilal Syamim','Tuan Bilal Fauzi','Tuan Bilal Nu\'aim'];   /* preset (Adib 4 Dis) */
   var TAJUK_DHUHA = 'Kitab Akhlak Mulia';   /* Kuliah Dhuha Muslimat (Adib 4 Dis) */
   var GELARAN = { 'Ust':'Ustaz', 'Usth':'Ustazah', 'Ustazah':'Ustazah', 'Ustaz':'Ustaz' };
   var KUNCI_LT = 'mkslb-lt';
@@ -761,12 +763,13 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     muatTakwim();
     var det = $('op-lt'), pilih = null, jumaat = new Date(bahagian(kini()).kunci + 'T12:00:00+08:00').getUTCDay() === 5;
     try { pilih = localStorage.getItem('mkslb-dock-lt'); } catch(e) {}
-    det.open = pilih ? pilih === 'buka' : !jumaat;
+    det.open = pilih ? pilih === 'buka' : true;   /* Jumaat pun perlu (Bilal Bertugas) */
     det.addEventListener('toggle', function(){ try { localStorage.setItem('mkslb-dock-lt', det.open ? 'buka' : 'tutup'); } catch(e) {} });
     var st = bacaLT(); st.slot = st.slot || {};
     var bilalSej = []; try { bilalSej = JSON.parse(localStorage.getItem('mkslb-bilal-sejarah')) || []; } catch(e) {}
     $('lt-senarai-bilal').innerHTML = bilalSej.map(function(n){ return '<option value="' + n.replace(/"/g,'&quot;') + '">'; }).join('');
     $('lt-imam-preset').innerHTML = KHATIB_LALAI.map(function(n){ return '<button type="button">' + n + '</button>'; }).join('');
+    $('lt-bilal-preset').innerHTML = BILAL_LALAI.map(function(n){ return '<button type="button">' + n + '</button>'; }).join('');
     function isiPenceramah(){
       var s = st.slot.penceramah || {};
       if (manualSah(s, kini())) { $('lt-p-nama').value = s.nama || ''; $('lt-p-tajuk').value = s.tajuk || ''; $('lt-p-sumber').textContent = 'Diisi manual (sesi ini sahaja)'; return; }
@@ -782,6 +785,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
       if (st.papar && st.paparSesi !== sesiKini(kini())) st.papar = null;
       ['penceramah','imam','bilal'].forEach(function(k){ $('slot-' + k).classList.toggle('aktif', st.papar === k); });
       [].forEach.call($('lt-imam-preset').children, function(bt){ bt.classList.toggle('aktif', bt.textContent === (st.slot.imam || {}).nama); });
+      [].forEach.call($('lt-bilal-preset').children, function(bt){ bt.classList.toggle('aktif', bt.textContent === (st.slot.bilal || {}).nama); });
       var lab = { penceramah:'Penceramah', imam:'Imam', bilal:'Bilal' };
       $('op-lt-ringkas').textContent = 'Lower third' + (st.papar ? ' · ' + lab[st.papar] + ' dipapar' : (st.auto ? ' · auto 5 minit' : ''));
     }
@@ -805,6 +809,9 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     });
     [].forEach.call($('lt-imam-preset').children, function(bt){
       bt.onclick = function(){ $('lt-i-nama').value = bt.textContent; st.slot.imam = { nama:bt.textContent }; st.papar = 'imam'; st.paparSesi = sesiKini(kini()); hantar('Dipapar'); };
+    });
+    [].forEach.call($('lt-bilal-preset').children, function(bt){
+      bt.onclick = function(){ $('lt-b-nama').value = bt.textContent; st.slot.bilal = { nama:bt.textContent }; st.papar = 'bilal'; st.paparSesi = sesiKini(kini()); hantar('Dipapar'); };
     });
     $('lt-p-takwim').onclick = function(){ st.slot.penceramah = {}; isiPenceramah(); hantar('Ikut Takwim'); };
     $('lt-sorok').onclick = function(){ st.papar = null; hantar('Disorok'); };
