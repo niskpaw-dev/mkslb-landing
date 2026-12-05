@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Takwim Pengimarahan — MKSLB</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="takwim-versi" content="20261201.1440">
+<meta name="takwim-versi" content="20261205.2235">
 
 <!-- ════════════════════════════════════════════════════════════════════════
      TAKWIM PENGIMARAHAN — Masjid Kampung Sungai Lang Baru  ·  v3
@@ -211,6 +211,7 @@ button.danger{ background:#6e2b2b; color:#f7dcdc; border:1px solid #8a3a3a; }
 .wk-row.khas.tangguh .ktext{ color:#7a1f1f; }
 .cell.split{ background:linear-gradient(135deg,var(--maghrib-a),var(--maghrib-b)); color:#fff; }
 .cell.split .halves{ position:absolute; inset:0; z-index:1; display:flex; }
+.cell.split .half.subuh{ background:linear-gradient(135deg,var(--subuh-a),var(--subuh-b)); }   /* Ahad: Kuliah Subuh biru + Halaqah pink */
 .cell.split .half{ position:relative; flex:1; }
 .cell.split .half + .half::before{ content:""; position:absolute; left:0; top:18%; bottom:18%; width:2px; background:rgba(255,255,255,.35); }
 .cell.split .photo{ height:80%; left:50%; transform:translateX(-50%); }
@@ -898,6 +899,11 @@ const ovKey=(y,m)=> y+"-"+m;
 const USTAZ_ASAL=JSON.parse(JSON.stringify(USTAZ));
 const TEMPLATE_ASAL=Object.assign(JSON.parse(JSON.stringify(TEMPLATE)),{dhuha:"sharif"});
 const TPL_HARI=[0,1,2,3,5];                         /* hari ada kuliah ikut giliran minggu */
+/* Hari Halaqah (pool kekal di TEMPLATE[5]): 5 = Jumaat malam, 0 = Ahad malam (berkongsi sel dengan Kuliah Subuh).
+   Keputusan Adib 5 Dis 2026: Ahad mulai Januari 2027. Lalai kod ini bertindak seperti satu versi "mulai 2027-1";
+   versi jadual tersimpan (reg.tpl[..].halaqah) yang sama atau lebih baru menindihnya. */
+const HALAQAH_LALAI=[["2000-1",5],["2027-1",0]];
+const HALAQAH_NAMA={5:"Jumaat",0:"Ahad"};
 let KHATIB_ASAL=null, GILIRAN_ASAL=null, SAUH_ASAL=null;
 const regOf=()=> STATE.reg||{};
 const ymNum=k=>{ const [a,b]=String(k).split("-").map(Number); return a*12+b; };
@@ -910,6 +916,10 @@ function tplFor(y,m){
   if(key){ const v=T[key]||{};
     TPL_HARI.forEach(wd=>{ if(v.pools && v.pools[wd]) out[wd].pool={...v.pools[wd]}; });
     if(v.dhuha) out.dhuha=v.dhuha; }
+  /* hari Halaqah: lalai kod + versi tersimpan, yang terkini ≤ bulan menang (versi tersimpan menang jika bulan sama) */
+  const hv=HALAQAH_LALAI.map(([k,h])=>[ymNum(k),0,h]).concat(Object.keys(T).filter(k=>T[k] && (T[k].halaqah===0||T[k].halaqah===5)).map(k=>[ymNum(k),1,T[k].halaqah]))
+    .filter(x=>x[0]<=target).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  out.halaqah=hv.length?hv[hv.length-1][2]:5;
   out._mula=key||"";
   return (TPL_CACHE[ck]=out);
 }
@@ -1038,7 +1048,7 @@ function lectureContent(jenis,key,tajukTetap){
   return { kind:"lecture", jenis, title:tajukTetap||u.subjek||"", name:u.gelaran+" "+u.nama, photo:u.photo||key };
 }
 function baseCellFor(y,m,d,ignoreOv){
-  const TP=tplFor(y,m), wd=new Date(y,m-1,d).getDay(), occ=occurrenceOf(d), t=TP[wd];
+  const TP=tplFor(y,m), wd=new Date(y,m-1,d).getDay(), occ=occurrenceOf(d), t=(wd===5 && TP.halaqah!==5)?{jenis:"maghrib"}:TP[wd];
   if(!ignoreOv){
     const ov=getOvFor(y,m)[d];
     if(ov){
@@ -1119,12 +1129,30 @@ function saturdayExtras(y,m,d){
   return [{ title:"Talaqqi", label:I.label, name:(I.gelaran+" "+I.nama).trim(), photo:I.photo, sub:((t.tajuk||{})[d]||"").trim(), extra:true,
            penuh:I.penuh }];   /* nama penuh: poster & pengumuman; sel guna nama ringkas */
 }
+/* Lapisan Ahad (mulai Jan 2027): Kuliah Subuh (pagi, sel asas) berkongsi sel dengan Halaqah (malam) — seperti Rabu.
+   Keputusan 3.1(a): pertukaran/tangguh hari Ahad kena Kuliah Subuh sahaja; Halaqah kekal (batal → Hari khas). */
+function sundayExtras(y,m,d){
+  const TP=tplFor(y,m); if(TP.halaqah!==0) return [];
+  const H=TP[5]||{}, key=(H.pool||{})[occurrenceOf(d)], c=key?lectureContent("halaqah",key,H.tajuk):null;
+  if(!c) return [];
+  return [{ title:c.title, name:c.name, photo:c.photo, jenis:"halaqah", extra:true }];
+}
 function resolveCellFor(y,m,d,ignoreOv){
   const base=baseCellFor(y,m,d,ignoreOv), wd=new Date(y,m-1,d).getDay();
+  if(!ignoreOv && wd===0){
+    const ex=sundayExtras(y,m,d);
+    if(!ex.length || base.kind==="khas") return base;      // hari khas menang (seluruh hari)
+    const parts=[];
+    if(base.kind==="lecture") parts.push({title:base.title,label:base.title==="Kuliah Subuh"?"K. Subuh":base.label,name:base.name,photo:base.photo,ganti:base.ganti,penuh:base.penuh,jenis:base.jenis});
+    if(base.kind==="tangguh") parts.push({title:"Ditangguhkan",name:describeShort(base.asal),photo:"",tangguh:true,asal:base.asal,sebab:base.sebab});
+    parts.push(...ex);
+    if(parts.length===1) return { kind:"lecture", ...parts[0] };
+    return { kind:"split", parts };
+  }
   if(ignoreOv || (wd!==5 && wd!==6)) return base;
   const parts=wd===5?fridayExtras(y,m,d):saturdayExtras(y,m,d);
   if(!parts.length || base.kind==="khas") return base;      // hari khas menang
-  if(base.kind==="lecture") parts.push({title:base.title,name:base.name,photo:base.photo,ganti:base.ganti,penuh:base.penuh});
+  if(base.kind==="lecture") parts.push({title:base.title,name:base.name,photo:base.photo,ganti:base.ganti,penuh:base.penuh,jenis:base.jenis});
   if(base.kind==="tangguh") parts.push({title:"Ditangguhkan",name:describeShort(base.asal),photo:"",tangguh:true,asal:base.asal,sebab:base.sebab});
   if(parts.length===1) return { kind:"lecture", jenis:wd===6?"talaqqi":"maghrib", ...parts[0] };
   return { kind:"split", parts };
@@ -1176,7 +1204,7 @@ function renderCell(slot){
   switch(content.kind){
     case "kahfi": return `<div class="cell kahfi" ${dd}>${date}<div class="yasin">يس</div></div>`;
     case "split":{
-      const half=(h)=> `<div class="half">${photoTag(h.photo)}<div class="cap"><div class="title">${h.label||h.title}</div><div class="name">${h.name}</div></div></div>`;
+      const half=(h)=> `<div class="half${h.jenis==="subuh"?" subuh":""}">${photoTag(h.photo)}<div class="cap"><div class="title">${h.label||h.title}</div><div class="name">${h.name}</div></div></div>`;
       if(content.parts.length>2){   /* 3 acara: senarai bertindan, tanpa foto — kekal terbaca di TV */
         const it=(h)=> `<div class="sitem"><div class="title">${h.label||h.title}</div><div class="name">${h.name}</div></div>`;
         return `<div class="cell split maghrib split3" ${dd}>${date}<div class="stack">${content.parts.map(it).join("")}</div></div>`; }
@@ -1399,7 +1427,8 @@ function openModal(y,m,d){
   modalDate={y,m,d};
   const wd=new Date(y,m-1,d).getDay(), occ=occurrenceOf(d);
   $("mTitle").textContent="Edit — "+dateLabelFor(m,d)+" "+y;
-  $("mCtx").textContent=HARI[wd]+" · kemunculan ke-"+occ+" · Jadual tetap: "+describeContent(resolveCellFor(y,m,d,true));
+  $("mCtx").textContent=HARI[wd]+" · kemunculan ke-"+occ+" · Jadual tetap: "+describeContent(resolveCellFor(y,m,d,true))
+    +(wd===0 && sundayExtras(y,m,d).length?" · Halaqah malam kekal: tukar/tangguh di sini untuk Kuliah Subuh sahaja (batal Halaqah: guna Hari khas)":"");
   $("mDefaultDesc").textContent=describeContent(resolveCellFor(y,m,d,true));
   fillSelect($("mUstaz"),Object.keys(USTAZ).map(k=>[k,USTAZ[k].gelaran+" "+USTAZ[k].nama+(USTAZ[k].subjek?" — "+USTAZ[k].subjek:"")]));
   fillPhotoSelect($("mFoto"),"");
@@ -1528,7 +1557,7 @@ function eventsFor(y,m,d){
   const tangguhEvs=(A,sebab)=>{ const L=A.kind==="lecture"?[fromPart(A,A.jenis)]:A.kind==="split"?A.parts.filter(q=>!q.extra).map(q=>fromPart(q,"maghrib")):[];
     return L.map(ev=>({...ev, tangguh:true, sebab, title:ev.title})); };
   if(c.kind==="lecture") out.push(fromBase(c,c.jenis));
-  else if(c.kind==="split") c.parts.forEach(p=>{ if(p.tangguh) out.push(...tangguhEvs(p.asal,p.sebab)); else out.push(fromBase(p,"maghrib")); });
+  else if(c.kind==="split") c.parts.forEach(p=>{ if(p.tangguh) out.push(...tangguhEvs(p.asal,p.sebab)); else out.push(fromBase(p,p.jenis==="subuh"?"subuh":"maghrib")); });
   else if(c.kind==="tangguh") out.push(...tangguhEvs(c.asal,c.sebab));
   else if(c.kind==="kahfi") out.push({title:"Malam Mustajab Doa",tajuk:"Malam Mustajab Doa",     /* ikut preset skill MKSLB Poster Builder */
     sub:"Bacaan Surah Kahfi, Yasin, Tahlil dan Doa Selamat",
@@ -2249,7 +2278,7 @@ function renderDataJadual(B){
   const info=document.createElement("div"); info.className="dprev";
   info.innerHTML=T._mula?("Jadual yang berkuat kuasa sekarang untuk bulan ini: versi mulai <b>"+dEsc((()=>{ const [a,b]=T._mula.split("-").map(Number); return BULAN_TITLE[b-1]+" "+a; })())+"</b>."):"Bulan ini guna <b>jadual asal</b>.";
   B.appendChild(info);
-  const NAMA={0:"Ahad · Kuliah Subuh",1:"Isnin · Maghrib",2:"Selasa · Maghrib",3:"Rabu · Maghrib",5:"Jumaat · Halaqah (Maghrib)"};
+  const NAMA={0:"Ahad · Kuliah Subuh",1:"Isnin · Maghrib",2:"Selasa · Maghrib",3:"Rabu · Maghrib",5:"Halaqah (Maghrib) · "+HALAQAH_NAMA[T.halaqah]};
   const SEL={};
   TPL_HARI.forEach(wd=>{
     const g=document.createElement("div"); g.className="dgrid"; const h=document.createElement("b"); h.textContent=NAMA[wd]; g.appendChild(h);
@@ -2258,13 +2287,15 @@ function renderDataJadual(B){
       const s2=document.createElement("select"); opts(s2,ustazOpts,(T[wd].pool||{})[o]||""); SEL[wd][o]=s2; w.append(l,s2); mg.appendChild(w); }
     g.appendChild(mg); B.appendChild(g);
   });
+  const gh=document.createElement("div"); gh.className="dgrid"; gh.innerHTML="<b>Hari Halaqah (selepas Maghrib)</b>";
+  const shq=document.createElement("select"); opts(shq,[["5","Jumaat malam"],["0","Ahad malam — kongsi sel dengan Kuliah Subuh"]],String(T.halaqah)); gh.appendChild(shq); B.appendChild(gh);
   const gd=document.createElement("div"); gd.className="dgrid"; gd.innerHTML="<b>Penceramah Kuliah Dhuha Muslimat (Rabu)</b>";
   const sd=document.createElement("select"); opts(sd,ustazOpts.slice(1),T.dhuha||"sharif"); gd.appendChild(sd); B.appendChild(gd);
   const act=document.createElement("div"); act.className="dtool";
   const sv=document.createElement("button"); sv.type="button"; sv.textContent="💾 Simpan jadual mulai "+sel.options[sel.selectedIndex].textContent;
   sv.addEventListener("click",()=>{
     const pools={}; TPL_HARI.forEach(wd=>{ pools[wd]={}; for(let o=1;o<=5;o++){ const v=SEL[wd][o].value; if(v) pools[wd][o]=v; } });
-    const R=regEdit(); if(!R.tpl) R.tpl={}; R.tpl[DJ_YM]={pools,dhuha:sd.value};
+    const R=regEdit(); if(!R.tpl) R.tpl={}; R.tpl[DJ_YM]={pools,dhuha:sd.value,halaqah:Number(shq.value)};
     dCommit("Jadual tetap disimpan — berkuat kuasa mulai "+sel.options[sel.selectedIndex].textContent+" ✓"); });
   act.appendChild(sv); B.appendChild(act);
   const vers=Object.keys(regOf().tpl||{}).sort((a,b)=>ymNum(a)-ymNum(b));
@@ -2954,6 +2985,7 @@ function webData(){
   const now=new Date(), cur={y:now.getFullYear(), m:now.getMonth()+1}, bul={};
   for(let i=-1;i<=12;i++){ const d=new Date(cur.y,cur.m-1+i,1); const y=d.getFullYear(), m=d.getMonth()+1, T=tplFor(y,m), tpl={dhuha:T.dhuha};
     Object.keys(TEMPLATE_ASAL).forEach(wd=>{ if(/^\d$/.test(wd)){ const x=T[wd]; tpl[wd]={j:x.jenis}; if(x.tajuk) tpl[wd].t=x.tajuk; if(x.pool) tpl[wd].p=x.pool; } });
+    tpl.halaqah=T.halaqah;      /* 5 = Jumaat, 0 = Ahad (sel kongsi dengan Kuliah Subuh) — landing ikut */
     bul[ovKey(y,m)]={...cfgFor(y,m), tpl}; }
   const ustaz={}; Object.entries(USTAZ).forEach(([k,u])=>{ ustaz[k]={g:u.gelaran,n:u.nama}; if(u.subjek) ustaz[k].s=u.subjek; });
   const C=cfgFor(cur.y,cur.m);

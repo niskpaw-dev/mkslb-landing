@@ -1042,7 +1042,7 @@
       if(c.kind==="kahfi")return "Malam Mustajab Doa"; return ""; }
     function baseResolve(y,m,d,noOv){
       const TT=((TK_S.bulanan||{})[y+"-"+m]||{}).tpl||TK_T;     /* jadual tetap ikut bulan (dari Terbit) */
-      const wd=new Date(Date.UTC(y,m-1,d)).getUTCDay(), o=occ(d), t=TT[wd]||TK_T[wd];
+      const wd=new Date(Date.UTC(y,m-1,d)).getUTCDay(), o=occ(d), t=(wd===5&&TT.halaqah===0)?{j:"maghrib"}:(TT[wd]||TK_T[wd]);   /* Halaqah pindah ke Ahad (tpl.halaqah 0) → Jumaat malam kosong */
       const ov=noOv?null:ovFor(y,m)[d];
       if(ov){
         if(ov.type==="kosong")return{kind:"empty"};
@@ -1068,6 +1068,15 @@
     /* Jumaat ikut urutan masa: Tazkirah (sebelum Jumaat) → Zohor Muslimat → kuliah Maghrib */
     function resolve(y,m,d){
       const base=baseResolve(y,m,d), wd=new Date(Date.UTC(y,m-1,d)).getUTCDay();
+      /* Ahad (mulai Jan 2027, tpl.halaqah 0): Kuliah Subuh (pagi) berkongsi kad dengan Halaqah (malam); tukar/tangguh kena Kuliah Subuh sahaja */
+      if(wd===0){ const TT=((TK_S.bulanan||{})[y+"-"+m]||{}).tpl||TK_T, H=TT[5]||{}, k=TT.halaqah===0?(H.p||{})[occ(d)]:null, u=k?TK_U[k]:null;
+        if(!u||base.kind==="khas") return base;
+        const parts=[];
+        if(base.kind==="lec") parts.push({title:base.title,name:base.name,waktu:WAKTU[base.jenis]||"",jenis:base.jenis,utama:true});
+        if(base.kind==="tangguh") parts.push({title:"Ditangguhkan",name:lecShort(base.asal),waktu:"",tangguh:true});
+        parts.push({title:H.t||u.s||"Halaqah",name:u.g+" "+u.n,waktu:WAKTU.halaqah,jenis:"halaqah"});
+        if(parts.length===1) return{kind:"lec",jenis:"halaqah",title:parts[0].title,name:parts[0].name};
+        return{kind:"split",parts}; }
       /* Sabtu: Talaqqi Al-Quran Muslimat (pagi, minggu dipilih) berkongsi kad dengan Kuliah Perdana (malam) */
       if(wd===6){ const t=cfg(y,m).talaqqi;
         if(!t||!(t.minggu||[]).includes(occ(d))||!(t.nama||t.photo)||base.kind==="khas") return base;
