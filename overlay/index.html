@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="overlay-versi" content="20261204.8">
+<meta name="overlay-versi" content="20261205.1">
 <title>Overlay Siaran MKSLB</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -309,14 +309,14 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
         <label>Khatib / Imam</label>
         <div class="op-preset" id="lt-imam-preset"></div>
         <input id="lt-i-nama" list="op-senarai-khatib" placeholder="Nama imam" autocomplete="off">
-        <button type="button" class="utama" data-papar="imam">Papar</button>
+        <div class="op-dua"><button type="button" class="utama" data-papar="imam">Papar</button><button type="button" data-sorok>Sorok</button></div>
       </div>
       <div class="op-slot" id="slot-bilal">
         <label>Bilal bertugas</label>
         <div class="op-preset" id="lt-bilal-preset"></div>
         <input id="lt-b-nama" list="lt-senarai-bilal" placeholder="Tuan Bilal …" autocomplete="off">
         <datalist id="lt-senarai-bilal"></datalist>
-        <button type="button" class="utama" data-papar="bilal">Papar</button>
+        <div class="op-dua"><button type="button" class="utama" data-papar="bilal">Papar</button><button type="button" data-sorok>Sorok</button></div>
       </div>
       <button type="button" class="op-sorok" id="lt-sorok">Sorok lower third</button>
       <div class="op-nota" id="lt-sah"></div>
@@ -825,6 +825,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     });
     $('lt-p-takwim').onclick = function(){ st.slot.penceramah = {}; isiPenceramah(); hantar('Ikut Takwim'); };
     $('lt-sorok').onclick = function(){ st.papar = null; hantar('Disorok'); };
+    [].forEach.call(document.querySelectorAll('[data-sorok]'), function(bt){ bt.onclick = $('lt-sorok').onclick; });
     $('lt-auto').onchange = function(){ st.auto = $('lt-auto').checked; hantar(st.auto ? 'Auto 5 minit ON' : 'Auto OFF'); };
     segar();
     /* Takwim siap dimuat selepas fetch: kemas kini sekali */
