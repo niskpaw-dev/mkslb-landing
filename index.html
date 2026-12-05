@@ -183,7 +183,7 @@
   @media(max-width:479px){.rmd{font-size:.76rem;gap:8px}.rmd::before,.rmd::after{display:none}.rmd b{font-size:1.02rem}}
 
   /* ---------- SECTION SHELL ---------- */
-  section.blk{padding:74px 0}
+  section.blk{padding-top:74px;padding-bottom:74px}
   .eyebrow{display:flex;align-items:center;gap:12px;font-size:.68rem;letter-spacing:.26em;text-transform:uppercase;color:var(--gold-soft);margin-bottom:14px}
   .eyebrow::before{content:"";width:30px;height:1px;background:var(--gold)}
   .h-sec{font-family:var(--display);font-weight:600;font-size:clamp(2rem,5.5vw,3.1rem);line-height:1.08;color:#fff;letter-spacing:-.01em}
@@ -360,6 +360,19 @@
   .kul-postwrap .kul-cap{display:flex;align-items:center;gap:12px;padding:14px 20px;font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;color:var(--gold-soft);border-bottom:1px solid rgba(212,175,55,.14)}
   .kul-postwrap .kul-cap::before{content:"";width:26px;height:1px;background:var(--gold)}
   .kul-postwrap img{width:100%;height:auto;display:block}
+  /* ---------- PROGRAM & MAKLUMAN (makluman/makluman.json) ---------- */
+  .mk[hidden]{display:none}
+  .mk-grid{display:grid;gap:18px;margin-top:30px}
+  @media(min-width:760px){.mk-grid{grid-template-columns:1fr 1fr}.mk-grid.satu{grid-template-columns:1fr;max-width:620px}}
+  .mk-card{border-radius:20px;overflow:hidden;border:1px solid rgba(212,175,55,.26);background:linear-gradient(155deg,var(--green-700),var(--green-900));box-shadow:0 24px 60px -34px rgba(0,0,0,.7);display:flex;flex-direction:column}
+  .mk-poster{position:relative;display:block;aspect-ratio:16/9;background:rgba(255,255,255,.04);border-bottom:1px solid rgba(212,175,55,.14)}
+  .mk-poster img{width:100%;height:100%;object-fit:cover;display:block}
+  .mk-label{position:absolute;top:12px;right:12px;font-size:.62rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-bright);background:rgba(3,37,27,.9);border:1px solid var(--gold);border-radius:999px;padding:6px 12px;box-shadow:0 6px 18px -6px rgba(0,0,0,.6)}
+  .mk-body{padding:18px 20px 20px}
+  .mk-tarikh{font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-soft);margin-bottom:6px}
+  .mk-tajuk{font-family:var(--display);font-size:1.3rem;font-weight:600;color:#fff;line-height:1.18}
+  .mk-ket{font-size:.86rem;color:var(--ink-muted);margin-top:8px}
+  @media(max-width:480px){.mk-body{padding:16px}.mk-tajuk{font-size:1.15rem}}
 
   /* ---------- BERITA DUKA (dari e-Takziah, auto-arkib 3 hari) ---------- */
   .duka{padding-top:64px}
@@ -521,6 +534,13 @@
       <div class="kul-cap"><span>Takwim penuh bulan ini</span></div>
       <img id="kulPosterImg" alt="Takwim Pengimarahan bulan ini">
     </div>
+  </section>
+
+  <!-- PROGRAM & MAKLUMAN — dari makluman/makluman.json; tersembunyi bila tiada kad aktif -->
+  <section class="blk wrap mk" id="program" hidden aria-labelledby="mkTitle">
+    <div class="eyebrow">Program &amp; Makluman</div>
+    <h2 class="h-sec" id="mkTitle">Program di Masjid</h2>
+    <div class="mk-grid" id="mkGrid"></div>
   </section>
 
   <!-- QUICK ACTIONS -->
@@ -1333,6 +1353,36 @@
       else if(!t){ muat(); t=setInterval(muat,60000); }
     });
   })();
+</script>
+<script>
+/* PROGRAM & MAKLUMAN (6 Dis 2026): kad dari makluman/makluman.json ikut tarikh KL.
+   Kad keluar dari "mula" hingga "tamat" (termasuk); "label" keluar mulai "labelMula". Pemakluman sahaja, tiada butang. */
+(function(){
+  const sec=document.getElementById('program'), grid=document.getElementById('mkGrid'); if(!sec||!grid) return;
+  const TKH=/^\d{4}-\d{2}-\d{2}$/, POSTER=/^makluman\/[\w.-]+\.(webp|jpe?g|png)$/i;
+  const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const hari=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  let data=null, lukisan='';
+  function lukis(){
+    if(!data) return;
+    const k=hari();
+    const aktif=data.filter(m=>m&&m.tajuk&&TKH.test(m.mula||'')&&TKH.test(m.tamat||'')&&POSTER.test(m.poster||'')&&k>=m.mula&&k<=m.tamat);
+    const html=aktif.map(m=>{
+      const lbl=m.label&&(!m.labelMula||(TKH.test(m.labelMula)&&k>=m.labelMula));
+      return '<article class="mk-card"><a class="mk-poster" href="'+esc(m.poster)+'" target="_blank" rel="noopener" aria-label="Buka poster '+esc(m.tajuk)+'">'+
+        '<img src="'+esc(m.poster)+'" alt="Poster '+esc(m.tajuk)+'" loading="lazy" decoding="async" width="1080" height="608">'+
+        (lbl?'<span class="mk-label">'+esc(m.label)+'</span>':'')+'</a>'+
+        '<div class="mk-body">'+(m.tarikh?'<div class="mk-tarikh">'+esc(m.tarikh)+'</div>':'')+
+        '<h3 class="mk-tajuk">'+esc(m.tajuk)+'</h3>'+(m.ket?'<p class="mk-ket">'+esc(m.ket)+'</p>':'')+'</div></article>';
+    }).join('');
+    if(html===lukisan) return;                // tiada perubahan: jangan ganggu gambar yang dah dimuat
+    lukisan=html; grid.innerHTML=html; grid.classList.toggle('satu',aktif.length===1); sec.hidden=!aktif.length;
+  }
+  fetch('makluman/makluman.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{
+    data=(j&&Array.isArray(j.makluman))?j.makluman:[]; lukis();
+  }).catch(()=>{ /* senyap: bahagian kekal tersembunyi */ });
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) lukis(); });   // tarikh bertukar semasa tab terbuka
+})();
 </script>
 </body>
 </html>

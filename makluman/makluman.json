@@ -1,0 +1,26 @@
+{
+  "v": 1,
+  "nota": "Kad Program & Makluman di landing. Kad keluar dari 'mula' hingga 'tamat' (tarikh KL, termasuk hari tamat). 'label' keluar mulai 'labelMula'. 'poster' mesti dalam folder makluman/. Versi penuh kelak: Takwim tulis fail yang sama.",
+  "makluman": [
+    {
+      "id": "ksq26",
+      "tajuk": "Kem Sahabat Quran (KSQ) 2026",
+      "tarikh": "14 – 16 Disember 2026 · 8.00 pg – 5.00 ptg",
+      "ket": "Program harian 3 hari untuk remaja 10 tahun ke atas: hafazan, motivasi dan jaulah ke Shah Alam.",
+      "poster": "makluman/ksq26.webp",
+      "mula": "2026-12-05",
+      "tamat": "2026-12-16",
+      "label": "Pendaftaran ditutup",
+      "labelMula": "2026-12-14"
+    },
+    {
+      "id": "zakat-2026",
+      "tajuk": "Kutipan Zakat Harta & Pendapatan 2026",
+      "tarikh": "Hingga 31 Disember 2026",
+      "ket": "Melalui Penolong Amil Bertauliah Lembaga Zakat Selangor di masjid. Bayaran secara temujanji.",
+      "poster": "makluman/zakat-2026.webp",
+      "mula": "2026-12-05",
+      "tamat": "2026-12-31"
+    }
+  ]
+}
