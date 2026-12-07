@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="overlay-versi" content="20261207.1">
+<meta name="overlay-versi" content="20261207.2">
 <title>Overlay Siaran MKSLB</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -704,7 +704,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     if (!TK) return null;
     var b = bahagian(t), y = +b.year, m = +b.month, d = +b.day;
     var wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay(), o = Math.floor((d - 1) / 7) + 1;
-    var U = TK.ustaz || {}, bl = (TK.bulanan || {})[y + '-' + m] || {}, T = bl.tpl || {}, tp = T[wd] || {};
+    var U = TK.ustaz || {}, bl = (TK.bulanan || {})[y + '-' + m] || {}, T = bl.tpl || {}, tp = (wd === 5 && T.halaqah === 0) ? {} : (T[wd] || {});   /* Halaqah pindah ke Ahad → Jumaat malam kosong */
     var calon = [];   /* {jenis, nama, tajuk} */
     var ov = ((TK.overrides || {})[y + '-' + m] || {})[d];
     var jenisAsas = tp.p ? tp.j : (wd === 6 ? 'perdana' : 'maghrib');
@@ -714,6 +714,8 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     } else if (tp.p && tp.j !== 'kahfi') {
       var k = tp.p[o]; if (k && U[k]) calon.push({ jenis:tp.j, nama:namaPaparan(k, U[k].g, U[k].n), tajuk:TAJUK_PENUH[k] || tp.t || U[k].s || '' });
     }
+    if (wd === 0 && T.halaqah === 0) { var hq = T[5] || {}, hk = (hq.p || {})[o];   /* Ahad malam: Halaqah (tukar/tangguh hari Ahad kena Kuliah Subuh sahaja) */
+      if (hk && U[hk] && !(ov && ov.type === 'khas')) calon.push({ jenis:'halaqah', nama:namaPaparan(hk, U[hk].g, U[hk].n), tajuk:TAJUK_PENUH[hk] || hq.t || U[hk].s || '' }); }
     var dh = bl.dhuha || TK.dhuha;
     if (wd === 3 && dh && dh.rabu === o) { var sk = T.dhuha || 'sharif'; if (U[sk]) calon.push({ jenis:'dhuha', nama:namaPaparan(sk, U[sk].g, U[sk].n), tajuk:TAJUK_DHUHA }); }
     var pd = bl.perdana || TK.perdana;
