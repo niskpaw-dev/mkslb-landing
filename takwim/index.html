@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Takwim Pengimarahan — MKSLB</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="takwim-versi" content="20261205.2235">
+<meta name="takwim-versi" content="20261215.2254">
 
 <!-- ════════════════════════════════════════════════════════════════════════
      TAKWIM PENGIMARAHAN — Masjid Kampung Sungai Lang Baru  ·  v3
@@ -491,6 +491,7 @@ button.danger{ background:#6e2b2b; color:#f7dcdc; border:1px solid #8a3a3a; }
       <input class="nama manual" id="inpPerdanaNama" placeholder="Nama ringkas (sel)" title="Nama ringkas untuk sel takwim, cth Syafiq Liow">
       <input class="nama manual" id="inpPerdanaPenuh" placeholder="Nama penuh (poster)" title="Nama penuh untuk poster, pengumuman, Telegram & Facebook">
       <select class="manual" id="selPerdanaFoto"></select>
+      <span class="taltajuk" id="perdanaTajuk"></span>
     </div>
     <div class="grp">
       <span class="lbl">Dhuha · Rabu</span>
@@ -1076,7 +1077,8 @@ function baseCellFor(y,m,d,ignoreOv){
     if(p && p.sabtu===occ && (p.ceramah||p.photo||slotKey(p,"perdana"))){
       const I=slotInfo(p,"perdana");
       return {kind:"lecture",jenis:"perdana",title:"K. Perdana",label:I.label,
-        name:(I.gelaran+" "+I.nama).trim(), photo:I.photo, penuh:I.penuh}; }   /* nama penuh: poster & pengumuman */
+        name:(I.gelaran+" "+I.nama).trim(), photo:I.photo, penuh:I.penuh,   /* nama penuh: poster & pengumuman */
+        sub:((p.tajuk||{})[d]||"").trim()}; }                               /* tajuk sesi ikut tarikh (seperti Talaqqi): poster, pengumuman, TV */
     return {kind:"empty"};
   }
   if(t.pool){ const key=t.pool[occ]; if(!key) return {kind:"empty"};
@@ -1152,7 +1154,7 @@ function resolveCellFor(y,m,d,ignoreOv){
   if(ignoreOv || (wd!==5 && wd!==6)) return base;
   const parts=wd===5?fridayExtras(y,m,d):saturdayExtras(y,m,d);
   if(!parts.length || base.kind==="khas") return base;      // hari khas menang
-  if(base.kind==="lecture") parts.push({title:base.title,name:base.name,photo:base.photo,ganti:base.ganti,penuh:base.penuh,jenis:base.jenis});
+  if(base.kind==="lecture") parts.push({title:base.title,name:base.name,photo:base.photo,ganti:base.ganti,penuh:base.penuh,jenis:base.jenis,sub:base.sub});
   if(base.kind==="tangguh") parts.push({title:"Ditangguhkan",name:describeShort(base.asal),photo:"",tangguh:true,asal:base.asal,sebab:base.sebab});
   if(parts.length===1) return { kind:"lecture", jenis:wd===6?"talaqqi":"maghrib", ...parts[0] };
   return { kind:"split", parts };
@@ -1297,6 +1299,7 @@ function syncEditbar(){
   $("inpPerdanaGelaran").value=CF.perdana.gelaran||"Ust";
   $("inpPerdanaNama").value=CF.perdana.ceramah||""; $("inpPerdanaPenuh").value=CF.perdana.penuh||"";
   fillPhotoSelect($("selPerdanaFoto"),CF.perdana.photo||"");
+  perdanaTajukSync(CF.perdana);
   $("selDhuhaMinggu").value=CF.dhuha.rabu||0;
   $("selZohorMinggu").value=CF.zohor.jumaat||0;
   pautSync("selZohorUstaz","grpZohor",CF.zohor,"zohor");
@@ -1341,6 +1344,19 @@ function talSync(T){
       if(v) t.tajuk[d]=v; else delete t.tajuk[d]; saveState(); renderAll(); });
     box.append(i); if(String(d)===aktif) i.focus();
   });
+}
+/* Tajuk Kuliah Perdana — konsep sama Talaqqi: satu kotak untuk Sabtu Perdana bulan ini, disimpan ikut tarikh (perdana.tajuk[hari]) */
+function perdanaTajukSync(P){
+  const box=$("perdanaTajuk"), aktif=document.activeElement&&box.contains(document.activeElement);
+  box.replaceChildren();
+  const d=P.sabtu?talSabtu(STATE.tahun,STATE.bulan).find(x=>occurrenceOf(x)===P.sabtu):0;
+  if(!d) return;
+  const i=document.createElement("input"); i.className="tajuk"; i.dataset.d=d; i.id="inpPerdanaTajuk";
+  i.placeholder="Tajuk "+d+" "+BULAN_RINGKAS[STATE.bulan-1]; i.title="Tajuk Kuliah Perdana "+d+" "+BULAN_RINGKAS[STATE.bulan-1]+" (untuk poster, pengumuman & slaid TV)";
+  i.value=(P.tajuk||{})[d]||"";
+  i.addEventListener("change",e=>{ const p=cfgEdit("perdana"); if(!p.tajuk) p.tajuk={}; const v=e.target.value.trim();
+    if(v) p.tajuk[d]=v; else delete p.tajuk[d]; saveState(); renderAll(); });
+  box.append(i); if(aktif) i.focus();
 }
 function updateModeUI(){
   document.querySelectorAll("#modeSeg button").forEach(b=> b.classList.toggle("on", b.dataset.mode===STATE.mode));

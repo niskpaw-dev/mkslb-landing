@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="overlay-versi" content="20261207.2">
+<meta name="overlay-versi" content="20261215.1">
 <title>Overlay Siaran MKSLB</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -719,7 +719,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     var dh = bl.dhuha || TK.dhuha;
     if (wd === 3 && dh && dh.rabu === o) { var sk = T.dhuha || 'sharif'; if (U[sk]) calon.push({ jenis:'dhuha', nama:namaPaparan(sk, U[sk].g, U[sk].n), tajuk:TAJUK_DHUHA }); }
     var pd = bl.perdana || TK.perdana;
-    if (wd === 6 && pd && pd.sabtu === o && (pd.ceramah || pd.photo) && !ov) calon.push({ jenis:'perdana', nama:pd.penuh ? ((GELARAN[pd.gelaran] || pd.gelaran || 'Ustaz') + ' ' + pd.penuh) : namaPaparan(null, pd.gelaran, pd.ceramah), tajuk:'Kuliah Perdana' });
+    if (wd === 6 && pd && pd.sabtu === o && (pd.ceramah || pd.photo) && !ov) calon.push({ jenis:'perdana', nama:pd.penuh ? ((GELARAN[pd.gelaran] || pd.gelaran || 'Ustaz') + ' ' + pd.penuh) : namaPaparan(null, pd.gelaran, pd.ceramah), tajuk:((pd.tajuk || {})[d] || '').trim() || 'Kuliah Perdana' });   /* tajuk sesi dari Takwim (Tajuk Perdana) */
     /* pilih ikut masa: pagi (subuh/dhuha), malam (maghrib/halaqah/perdana) */
     var pagi = b.h < 12;
     for (var i = 0; i < calon.length; i++) {
