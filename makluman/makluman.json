@@ -1,7 +1,17 @@
 {
   "v": 1,
-  "nota": "Kad Program & Makluman di landing. Kad keluar dari 'mula' hingga 'tamat' (tarikh KL, termasuk hari tamat). 'label' keluar mulai 'labelMula'. 'poster' mesti dalam folder makluman/. Versi penuh kelak: Takwim tulis fail yang sama.",
+  "nota": "Kad Program & Makluman di landing. Kad keluar dari 'mula' hingga 'tamat' (tarikh KL, termasuk hari tamat); jika ada 'tamatJam' (HH:MM), kad hilang pada jam itu pada hari tamat. 'label' keluar mulai 'labelMula'. 'poster' mesti dalam folder makluman/. Versi penuh kelak: Takwim tulis fail yang sama.",
   "makluman": [
+    {
+      "id": "gotong-royong-2026-12-20",
+      "tajuk": "Program Gotong-Royong Masjid",
+      "tarikh": "Ahad, 20 Disember 2026 · 8.30 pagi",
+      "ket": "Sila bawa kelengkapan gotong-royong sendiri. Jamuan ringan disediakan.",
+      "poster": "makluman/gotong-royong-2026-12-20.webp",
+      "mula": "2026-12-15",
+      "tamat": "2026-12-20",
+      "tamatJam": "09:00"
+    },
     {
       "id": "zakat-2026",
       "tajuk": "Kutipan Zakat Harta & Pendapatan 2026",

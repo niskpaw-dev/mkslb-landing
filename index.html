@@ -1360,14 +1360,15 @@
    Kad keluar dari "mula" hingga "tamat" (termasuk); "label" keluar mulai "labelMula". Pemakluman sahaja, tiada butang. */
 (function(){
   const sec=document.getElementById('program'), grid=document.getElementById('mkGrid'); if(!sec||!grid) return;
-  const TKH=/^\d{4}-\d{2}-\d{2}$/, POSTER=/^makluman\/[\w.-]+\.(webp|jpe?g|png)$/i;
+  const TKH=/^\d{4}-\d{2}-\d{2}$/, JAM=/^([01]\d|2[0-3]):[0-5]\d$/, POSTER=/^makluman\/[\w.-]+\.(webp|jpe?g|png)$/i;
   const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const hari=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const jam=()=>new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kuala_Lumpur',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
   let data=null, lukisan='';
   function lukis(){
     if(!data) return;
-    const k=hari();
-    const aktif=data.filter(m=>m&&m.tajuk&&TKH.test(m.mula||'')&&TKH.test(m.tamat||'')&&POSTER.test(m.poster||'')&&k>=m.mula&&k<=m.tamat);
+    const k=hari(), j=jam();
+    const aktif=data.filter(m=>m&&m.tajuk&&TKH.test(m.mula||'')&&TKH.test(m.tamat||'')&&POSTER.test(m.poster||'')&&k>=m.mula&&(k<m.tamat||(k===m.tamat&&!(JAM.test(m.tamatJam||'')&&j>=m.tamatJam))));
     const html=aktif.map(m=>{
       const lbl=m.label&&(!m.labelMula||(TKH.test(m.labelMula)&&k>=m.labelMula));
       return '<article class="mk-card"><a class="mk-poster" href="'+esc(m.poster)+'" target="_blank" rel="noopener" aria-label="Buka poster '+esc(m.tajuk)+'">'+
@@ -1383,6 +1384,7 @@
     data=(j&&Array.isArray(j.makluman))?j.makluman:[]; lukis();
   }).catch(()=>{ /* senyap: bahagian kekal tersembunyi */ });
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden) lukis(); });   // tarikh bertukar semasa tab terbuka
+  setInterval(()=>{ if(!document.hidden) lukis(); },60e3);                               // tamatJam: kad hilang tepat pada jamnya
 })();
 </script>
 </body>
