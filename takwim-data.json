@@ -6,7 +6,10 @@
    "gelaran": "Ust",
    "ceramah": "Dato' Nizam",
    "photo": "nizam",
-   "penuh": "Ustaz Dato' Haji Mohd Nizam bin Kamaruzaman"
+   "penuh": "Dato' Haji Mohd Nizam bin Kamaruzaman",
+   "tajuk": {
+    "26": "ISRAK & MIKRAJ : PERCAYA TANPA RAGU"
+   }
   },
   "dhuha": {
    "rabu": 3
@@ -113,7 +116,10 @@
      "gelaran": "Ust",
      "ceramah": "Dato' Nizam",
      "photo": "nizam",
-     "penuh": "Ustaz Dato' Haji Mohd Nizam bin Kamaruzaman"
+     "penuh": "Dato' Haji Mohd Nizam bin Kamaruzaman",
+     "tajuk": {
+      "26": "ISRAK & MIKRAJ : PERCAYA TANPA RAGU"
+     }
     },
     "dhuha": {
      "rabu": 3
@@ -3055,7 +3061,7 @@
    "2026-12-18": {
     "n": "Tuan Imam Azahari bin Redzuan",
     "j": "Imam 1 MKSLB",
-    "t": "",
+    "t": "SUCIKAN HARTA, PERKASAKAN UMMAH",
     "w": "1.13 PETANG",
     "f": "khatib-azahari"
    },
