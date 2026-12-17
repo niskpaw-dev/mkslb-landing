@@ -1,6 +1,6 @@
 {
  "v": 1,
- "dikemaskini": "2026-12-16T03:14:08.751Z",
+ "dikemaskini": "2026-12-17T05:29:12.824Z",
  "folder": "C:\\mysolatime\\17playlist\\0UMUM",
  "slaid": [
   {
@@ -76,28 +76,20 @@
    "tajuk": "Takwim Disember 2026"
   },
   {
-   "fail": "10-12-mkslb-20261216-1-kuliah-dhuha-muslimat-ust-sharif-cevwpm.jpg",
-   "url": "https://masjidkslb.com/tv/10-12-mkslb-20261216-1-kuliah-dhuha-muslimat-ust-sharif-cevwpm.jpg",
-   "mula": "2026-12-13",
-   "tamat": "2026-12-16",
-   "tamatJam": "11:00",
-   "tajuk": "Kuliah Dhuha Muslimat — Ust Sharif"
-  },
-  {
-   "fail": "10-12-mkslb-20261216-2-kuliah-maghrib-ust-abd-aziz-1rkvw9.jpg",
-   "url": "https://masjidkslb.com/tv/10-12-mkslb-20261216-2-kuliah-maghrib-ust-abd-aziz-1rkvw9.jpg",
-   "mula": "2026-12-13",
-   "tamat": "2026-12-16",
-   "tamatJam": "",
-   "tajuk": "Kuliah Maghrib — Ust Abd Aziz"
-  },
-  {
    "fail": "10-12-mkslb-20261217-1-malam-mustajab-doa-imam-bertugas-guxtzm.jpg",
    "url": "https://masjidkslb.com/tv/10-12-mkslb-20261217-1-malam-mustajab-doa-imam-bertugas-guxtzm.jpg",
    "mula": "2026-12-13",
    "tamat": "2026-12-17",
    "tamatJam": "",
    "tajuk": "Malam Mustajab Doa — Imam Bertugas"
+  },
+  {
+   "fail": "10-12-mkslb-20261218-1-khutbah-dan-solat-jumaat-imam-az-6r0ivn.jpg",
+   "url": "https://masjidkslb.com/tv/10-12-mkslb-20261218-1-khutbah-dan-solat-jumaat-imam-az-6r0ivn.jpg",
+   "mula": "2026-12-17",
+   "tamat": "2026-12-18",
+   "tamatJam": "15:00",
+   "tajuk": "Khutbah dan Solat Jumaat — Imam Azahari"
   },
   {
    "fail": "10-12-mkslb-20261218-2-kuliah-maghrib-ust-aiman-tbmtvq.jpg",
