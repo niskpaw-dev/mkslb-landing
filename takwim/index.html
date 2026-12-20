@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Takwim Pengimarahan — MKSLB</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="takwim-versi" content="20261215.2254">
+<meta name="takwim-versi" content="20261221.0720">
 
 <!-- ════════════════════════════════════════════════════════════════════════
      TAKWIM PENGIMARAHAN — Masjid Kampung Sungai Lang Baru  ·  v3
@@ -1835,8 +1835,22 @@ function evCap(ev){
 }
 const siarKey=(y,m,d)=> y+"-"+m+"-"+d;
 function siarSt(y,m,d,ev,jenis){            /* "ok" | "stale" | "" */
-  const r=((STATE.siar||{})[siarKey(y,m,d)]||{})[ev.title]; if(!r || !r[jenis]) return "";
-  return r[jenis]===evCap(ev)?"ok":"stale";
+  const r=((STATE.siar||{})[siarKey(y,m,d)]||{})[ev.title], cap=evCap(ev);
+  const sal=(r && r[jenis])?(r[jenis]===cap?"ok":"stale"):"";
+  if(jenis!=="u") return sal;
+  /* 21 Dis: 📣 juga ikut jadual ✈️ — WA kini dikongsi dari butang 📤 WA selepas bot post ke kumpulan (teks sama),
+     jadi jadual terkini = pengumuman sedia. Salin manual kekal dikira. */
+  const tg=umumTgSt(y,m,d,ev,cap);
+  return (sal==="ok"||tg==="ok")?"ok":(sal||tg);
+}
+function umumTgSt(y,m,d,ev,cap){            /* status jadual ✈️ program ini: "ok" | "stale" | "" */
+  let st="";
+  Object.values(STATE.tg||{}).forEach(q=>{
+    if(q.jenis==="bebas" || q.y!==y || q.m!==m || q.d!==d) return;
+    const i=(q.titles||[]).indexOf(ev.title); if(i<0) return;
+    if((q.caps||[])[i]===(cap||evCap(ev))) st="ok"; else if(!st) st="stale";
+  });
+  return st;
 }
 function setSiar(y,m,d,ev,jenis,on){
   if(!STATE.siar) STATE.siar={};
@@ -1868,8 +1882,11 @@ function renderSiarRows(y,m,d){
       if(j==="u" && !ADA.has(ev.title)) return;
       const st=siarSt(y,m,d,ev,j), b=document.createElement("button"); b.type="button"; b.className="schip";
       if(st) b.dataset.st=st;
-      b.textContent=lbl+(st==="ok"?" ✓":st==="stale"?" ! siar semula":"");
-      b.addEventListener("click",()=> setSiar(y,m,d,ev,j,st!=="ok"));
+      const dariTg=j==="u" && umumTgSt(y,m,d,ev)===st && st;
+      b.textContent=lbl+(st==="ok"?(dariTg?" ✓ ✈️":" ✓"):st==="stale"?(dariTg?" ! kemas kini jadual ✈️":" ! siar semula"):"");
+      if(dariTg) b.title=st==="ok"?"Dijadual ke Telegram / FB dengan maklumat terkini (📤 WA guna teks sama)":"Maklumat berubah selepas dijadual — buka 📣 → ✈️ Kemas kini jadual";
+      b.addEventListener("click",()=>{ if(dariTg){ const ue=umumEvents(y,m,d).find(u=>u.title===ev.title); if(ue){ openUmum(y,m,d,[ue]); return; } }   /* ✓ dari jadual: buka 📣, bukan togol */
+        setSiar(y,m,d,ev,j,st!=="ok"); });
       row.appendChild(b);
     });
     box.appendChild(row);
@@ -2143,7 +2160,7 @@ function renderUpcoming(){
       const ue=uevs.find(u=>u.title===ev.title && u.name===ev.name);
       if(ue){ const bu=document.createElement("button"); bu.type="button"; bu.className="u"; bu.title="Teks pengumuman"; bu.textContent="📣";
         bu.addEventListener("click",()=> openUmum(y,m,d,[ue])); bb.appendChild(bu);
-        const su=siarSt(y,m,d,ue,"u"); if(su){ bu.dataset.st=su; bu.title=su==="ok"?"Pengumuman dah disiar":"Berubah sejak pengumuman disiar — siar semula"; } }
+        const su=siarSt(y,m,d,ue,"u"); if(su){ bu.dataset.st=su; bu.title=su==="ok"?"Pengumuman sedia (dijadual ✈️ atau disalin)":"Berubah sejak dijadual / disiar — buka 📣 → ✈️ Kemas kini jadual"; } }
       row.append(tt,bb,nn); card.appendChild(row);
     });
     box.appendChild(card);
