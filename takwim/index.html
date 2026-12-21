@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Takwim Pengimarahan — MKSLB</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="takwim-versi" content="20261221.0720">
+<meta name="takwim-versi" content="20261222.0753">
 
 <!-- ════════════════════════════════════════════════════════════════════════
      TAKWIM PENGIMARAHAN — Masjid Kampung Sungai Lang Baru  ·  v3
@@ -859,7 +859,11 @@ function setStatus(msg,sticky){
    Peraturan keselamatan: asas sync yang disimpan TIDAK boleh lebih baru daripada STATE yang disimpan —
    jika STATE gagal disimpan, asas sync dibuang supaya buka seterusnya ambil data awan sepenuhnya. */
 let LS_STATE_OK=true;
-const LS_BASE_KEY="takwim-mkslb-syncbase-v2", LS_VER="takwim-mkslb-state-ver";
+const LS_BASE_KEY="takwim-mkslb-syncbase-v3", LS_VER="takwim-mkslb-state-ver";
+/* v3 (22 Dis 2026): asas tanpa foto (foto asas dalam IndexedDB). Kunci baru supaya kod lama (tab lama) tidak membaca asas
+   tanpa foto lalu menyangka semua foto dipadam; v2 yang masih ada = ditulis kod lama selepas pindah → ia lebih baru. */
+const LS_BASE_LAMA="takwim-mkslb-syncbase-v2";
+function buangAsas(){ try{ localStorage.removeItem(LS_BASE_KEY); }catch(e){} try{ localStorage.removeItem(LS_BASE_LAMA); }catch(e){} }
 try{ localStorage.removeItem("takwim-mkslb-syncbase-v1"); }catch(e){}   /* v1 mungkin tercemar (pepijat berkongsi objek, sebelum 5 Nov) → awan menang sekali */
 let STATE_VER=0; try{ STATE_VER=+localStorage.getItem(LS_VER)||0; }catch(e){}
 const STATE_VER_DISIMPAN=STATE_VER;              /* versi STATE yang benar-benar ada dalam storan semasa dibuka */
@@ -867,8 +871,8 @@ function simpanState(){
   const v=JSON.stringify(STATE), ver=++STATE_VER;
   const tulis=()=>{ localStorage.setItem(LS_STATE,v); localStorage.setItem(LS_VER,String(ver)); };
   try{ tulis(); LS_STATE_OK=true; return true; }catch(e){}
-  try{ localStorage.removeItem(LS_BASE_KEY); tulis(); LS_STATE_OK=true; console.warn("Storan penuh: asas sync dibuang untuk beri ruang"); return true; }catch(e){}
-  LS_STATE_OK=false; try{ localStorage.removeItem(LS_BASE_KEY); }catch(e){}
+  try{ buangAsas(); tulis(); LS_STATE_OK=true; console.warn("Storan penuh: asas sync dibuang untuk beri ruang"); return true; }catch(e){}
+  LS_STATE_OK=false; buangAsas();
   return false;
 }
 /* ── tanda suntingan pengguna: STATE._at (dan _atFoto) ──
@@ -889,8 +893,29 @@ function saveState(){
   if(simpanState()) setStatus("Disimpan ✓"); else setStatus("⚠️ Storan pelayar penuh — perubahan disegerak ke awan sahaja",true);
   if(typeof queueSync==="function") queueSync();
 }
-function savePhotos(){ tandaUbah(true); simpanState(); try{ localStorage.setItem(LS_PHOTOS,JSON.stringify(PHOTOS)); if(typeof queueSync==="function") queueSync(); }
-  catch(e){ alert("Storan browser penuh — foto tidak dapat disimpan."); } }
+function savePhotos(){ tandaUbah(true); simpanState(); tulisFoto().catch(()=>alert("Storan browser penuh — foto tidak dapat disimpan dalam peranti (masih disegerak ke awan)."));
+  if(typeof queueSync==="function") queueSync(); }
+/* ── IndexedDB (sejak 22 Dis 2026): foto ±1.3 MB keluar dari localStorage (had ±5 MB, dikongsi seluruh masjidkslb.com;
+   punca storan penuh / tablet beku 6–8 Nov). STATE kekal dalam localStorage (kecil, dibaca serta-merta semasa buka). ── */
+const IDB_NAMA="takwim-mkslb", IDB_STOR="kv";
+let IDB_P=null, FOTO_IDB=false;                  /* FOTO_IDB = IndexedDB berfungsi & foto disimpan di situ */
+function idb(){
+  if(!IDB_P) IDB_P=new Promise((ok,ko)=>{ try{ const q=indexedDB.open(IDB_NAMA,1);
+    q.onupgradeneeded=()=>{ q.result.createObjectStore(IDB_STOR); };
+    q.onsuccess=()=>ok(q.result); q.onerror=()=>ko(q.error||new Error("IndexedDB gagal dibuka")); q.onblocked=()=>ko(new Error("IndexedDB disekat"));
+  }catch(e){ ko(e); } });
+  return IDB_P;
+}
+function idbGet(k){ return idb().then(db=>new Promise((ok,ko)=>{ const q=db.transaction(IDB_STOR,"readonly").objectStore(IDB_STOR).get(k);
+  q.onsuccess=()=>ok(q.result); q.onerror=()=>ko(q.error); })); }
+function idbPut(k,v){ return idb().then(db=>new Promise((ok,ko)=>{ const tx=db.transaction(IDB_STOR,"readwrite"); tx.objectStore(IDB_STOR).put(v,k);
+  tx.oncomplete=()=>ok(); tx.onerror=()=>ko(tx.error); tx.onabort=()=>ko(tx.error||new Error("IndexedDB dibatalkan")); })); }
+/* simpan PHOTOS dalam peranti: IndexedDB jika berfungsi; gagal → localStorage (cara lama, dibaca dulu semasa buka seterusnya) */
+function tulisFoto(){
+  const lama=()=>{ localStorage.setItem(LS_PHOTOS,JSON.stringify(PHOTOS)); };
+  if(!FOTO_IDB){ try{ lama(); return Promise.resolve(); }catch(e){ return Promise.reject(e); } }
+  return idbPut("photos",PHOTOS).catch(e=>{ console.warn("IndexedDB gagal simpan foto — cuba localStorage",e); FOTO_IDB=false; lama(); });
+}
 
 const ovKey=(y,m)=> y+"-"+m;
 /* ╔═══ DATA BOLEH EDIT (👥 Data) ═══╗
@@ -2752,13 +2777,33 @@ async function exportPng(){
    Dokumen yang di-sync: state.json (tetapan takwim, tanpa pilihan paparan peranti),
    photos.json (foto custom), solat.json (waktu solat yang di-import).
    Konflik antara peranti diselesaikan dengan gabungan 3-hala ikut medan. */
-const LS_SYNC="takwim-mkslb-sync-v1", LS_BASE="takwim-mkslb-syncbase-v2";
+const LS_SYNC="takwim-mkslb-sync-v1", LS_BASE=LS_BASE_KEY;
 const GH_API="https://api.github.com";
 const SYNC_DEF={ token:"", dataRepo:"niskpaw-dev/mkslb-takwim-data", pubRepo:"niskpaw-dev/mkslb-landing", branch:"main" };
 let SYNC=Object.assign({},SYNC_DEF); try{ Object.assign(SYNC, JSON.parse(localStorage.getItem(LS_SYNC)||"{}")); }catch(e){}
-let BASE=null; try{ BASE=JSON.parse(localStorage.getItem(LS_BASE)||"null"); }catch(e){}
+let BASE=null; try{ BASE=JSON.parse(localStorage.getItem(LS_BASE_LAMA)||localStorage.getItem(LS_BASE)||"null"); }catch(e){}
 /* asas sync hanya dipercayai jika ia sepadan dengan STATE yang tersimpan (bukan lebih baru) — jika tidak, data awan menang */
 if(BASE && !(BASE.ver && STATE_VER_DISIMPAN>=BASE.ver)){ console.warn("Asas sync tidak sepadan dengan data tersimpan — guna data awan"); BASE=null; }
+/* Muat foto dari IndexedDB. Foto masih dalam localStorage = peranti belum dipindah (atau IndexedDB gagal sebelum ini) →
+   ia menang, disalin ke IndexedDB, kemudian dibuang dari localStorage. Sync MENUNGGU FOTO_P: tanpa foto setempat yang
+   betul, gabungan 3-hala boleh menyangka semua foto dipadam lalu menolak foto kosong ke awan. */
+const FOTO_P=(async()=>{
+  let lsAda=false; try{ lsAda=localStorage.getItem(LS_PHOTOS)!==null; }catch(e){}
+  let rekod, asas;
+  try{
+    [rekod,asas]=await Promise.race([ Promise.all([idbGet("photos"),idbGet("basePhotos")]),
+      tidurMs(8000).then(()=>{ throw new Error("IndexedDB tidak menjawab"); }) ]);
+    FOTO_IDB=true;
+  }catch(e){ console.warn("IndexedDB tidak tersedia — foto kekal dalam localStorage:",e); }
+  if(lsAda){
+    if(FOTO_IDB){ try{ await idbPut("photos",PHOTOS); localStorage.removeItem(LS_PHOTOS); console.info("Foto dipindah ke IndexedDB"); }
+                  catch(e){ FOTO_IDB=false; console.warn("Pindah foto gagal — kekal dalam localStorage",e); } }
+  }else if(rekod && typeof rekod==="object"){ PHOTOS=rekod; try{ renderAll(); }catch(e){} }
+  else if(BASE){ console.warn("Foto setempat tiada — asas sync tidak dipercayai, guna data awan"); BASE=null; }
+  if(BASE && BASE.fotoIDB){                       /* foto asas sync disimpan berasingan; sah hanya jika head sama */
+    if(asas && asas.head===BASE.head && asas.photos && typeof asas.photos==="object") BASE.doc.photos=asas.photos; else BASE.nophotos=true;
+    delete BASE.fotoIDB; }
+})();
 let syncTimer=null, syncBusy=false, syncAgain=false, lastSyncAt=0;
 const VIEW_KEYS=["mode","bulan","tahun","weekAnchor"];
 const DOC_FILES={ state:"state.json", photos:"photos.json", solat:"solat.json" };
@@ -2779,7 +2824,7 @@ function applyDoc(doc){
   STATE=Object.assign(defaultState(), doc.state||{}, view);
   PHOTOS=doc.photos||{}; SOLAT_EXTRA=doc.solat||{};
   simpanState(); try{ SIG_STATE=sigState(); }catch(e){}
-  try{ localStorage.setItem(LS_PHOTOS,JSON.stringify(PHOTOS)); }catch(e){ try{ localStorage.removeItem(LS_BASE_KEY); }catch(_){} }
+  tulisFoto().catch(()=>buangAsas());
   try{ localStorage.setItem(LS_SOLAT,JSON.stringify(SOLAT_EXTRA)); }catch(e){}
 }
 /* gabungan 3-hala: perubahan sebelah sahaja diambil; konflik sebenar → `prefer` menang */
@@ -2855,14 +2900,25 @@ async function remoteDoc(head){
   return doc;
 }
 function saveBase(){
-  if(!LS_STATE_OK){ try{ localStorage.removeItem(LS_BASE); }catch(e){} return; }   /* STATE tak tersimpan → jangan simpan asas yang lebih baru */
+  if(!LS_STATE_OK){ buangAsas(); return; }   /* STATE tak tersimpan → jangan simpan asas yang lebih baru */
   BASE.ver=STATE_VER;
+  const asasFoto = BASE.doc && !BASE.nophotos ? BASE.doc.photos : undefined;
+  if(FOTO_IDB && asasFoto!==undefined){            /* foto asas → IndexedDB (berkunci head); localStorage simpan selebihnya */
+    const head=BASE.head;
+    try{ localStorage.setItem(LS_BASE,JSON.stringify({head, doc:{state:BASE.doc.state, solat:BASE.doc.solat}, fotoIDB:true, ver:BASE.ver})); }
+    catch(e){ buangAsas(); return; }
+    try{ localStorage.removeItem(LS_BASE_LAMA); }catch(e){}
+    idbPut("basePhotos",{head, photos:asasFoto}).catch(e=>console.warn("Asas foto tidak disimpan (buka seterusnya tarik dari awan)",e));
+    return;
+  }
   try{ localStorage.setItem(LS_BASE,JSON.stringify(BASE)); }catch(e){ /* foto besar: simpan tanpa foto */
-  try{ localStorage.setItem(LS_BASE,JSON.stringify({head:BASE.head, doc:{state:BASE.doc.state, solat:BASE.doc.solat}, nophotos:true, ver:BASE.ver})); }catch(e2){} } }
+  try{ localStorage.setItem(LS_BASE,JSON.stringify({head:BASE.head, doc:{state:BASE.doc.state, solat:BASE.doc.solat}, nophotos:true, ver:BASE.ver})); }catch(e2){ buangAsas(); return; } }
+  try{ localStorage.removeItem(LS_BASE_LAMA); }catch(e){} }
 
 /* tarik → gabung → tolak. Dipanggil semasa buka, kembali ke tab, berkala, dan selepas setiap perubahan. */
 async function syncNow(reason){
   if(!syncReady()){ setSyncUI("off","Sync belum disetup"); return false; }
+  try{ await FOTO_P; }catch(e){}                   /* foto setempat mesti dimuat dulu (lihat FOTO_P) */
   if(syncBusy){ syncAgain=true; return false; }
   syncBusy=true; setSyncUI("busy","Menyegerak…");
   try{
@@ -2884,7 +2940,7 @@ async function syncNow(reason){
                                 photos:merge3({},local.photos,remote.photos||{},"remote"),
                                 solat:merge3({},local.solat,remote.solat||{},"remote") };
         else if(!ubahSetempat) merged={ state:remote.state, photos:remote.photos||{}, solat:remote.solat||{} };   // tiada suntingan sejak asas → awan menang
-        else { const fotoAsas = BASE.nophotos ? (fotoL>fotoB ? {} : (remote.photos||{})) : (base.photos||{});   // asas tanpa foto: foto setempat sah hanya jika disunting
+        else { const fotoAsas = BASE.nophotos ? (fotoL>fotoB ? {} : local.photos) : (base.photos||{});   // asas tanpa foto: foto setempat sah hanya jika disunting (tidak disunting → awan menang; dulu remote.photos = foto setempat lama menang)
                merged={ state:merge3(base.state,local.state,remote.state,"local"),
                         photos:merge3(fotoAsas,local.photos,remote.photos||{},"local"),
                         solat:merge3(base.solat||{},local.solat,remote.solat||{},"local") };
@@ -2978,7 +3034,7 @@ function wireSync(){
   $("sPutus").addEventListener("click",()=>{
     if(!confirm("Putuskan sync di peranti ini? Data dalam peranti kekal, cuma tak lagi disegerak.")) return;
     SYNC=Object.assign({},SYNC_DEF); BASE=null;
-    try{ localStorage.removeItem(LS_SYNC); localStorage.removeItem(LS_BASE); }catch(e){}
+    try{ localStorage.removeItem(LS_SYNC); }catch(e){} buangAsas();
     $("sToken").value=""; $("sResult").textContent="Diputuskan."; setSyncUI("off","Sync belum disetup");
   });
   /* Tab lama (telefon/tablet) terus jalan kod lama dan boleh tolak data lama / dapat 422 (6 & 14 Nov).
