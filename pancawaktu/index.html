@@ -5,7 +5,7 @@
 <meta name="google" content="notranslate">   <!-- darurat29: tiada popup Google Translate di kiosk -->
 <script>if(!/\/$/.test(location.pathname))location.replace(location.pathname+'/'+location.search+location.hash)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="pancawaktu-versi" content="20261220.darurat35">
+<meta name="pancawaktu-versi" content="20261222.darurat36">
 <meta name="robots" content="noindex">
 <title>PancaWaktu · Masjid Kampung Sungai Lang Baru</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -345,10 +345,20 @@ function segmenKini(t) {
 /* ══ BEEP (darurat28): beep beep beep, 10 saat sebelum masuk waktu & sebelum iqamah tamat ══
    Dimatikan secara lalai. Hidupkan di mini PC sahaja: susunan.json "beep": true, dan shortcut kiosk
    Chrome dengan --autoplay-policy=no-user-gesture-required (jika tidak, Chrome menyekat bunyi). */
-var bunyiCtx = null, dahBeep = {}, beepLog = [], bufBeep = null, muatBeepCuba = false;
+var bunyiCtx = null, dahBeep = {}, bufBeep = null, muatBeepCuba = false;
+/* darurat36 (22 Dis): log beep DISIMPAN dalam peranti (60 terakhir) supaya kes beep terpotong/senyap boleh disemak
+   selepas muat semula 3 pagi. Rekod sahaja, tiada kesan pada paparan/bunyi. Lihat: ?log (tab baru, profil kiosk).
+   hasil: dimain | disekat | terlepas (tetingkap 5 s terlepas, cth PC sibuk) | peranti (peranti audio berubah) | konteks (AudioContext berubah keadaan) */
+var LOG_MAKS = 60, beepLog = (function () { var l = baca('beepLog'); return Array.isArray(l) ? l.slice(-LOG_MAKS) : []; })();
+function catatBeep(o) {
+  o.pada = Date.now(); o.ctx = bunyiCtx ? bunyiCtx.state : 'tiada'; o.v = VERSI_LOG;
+  beepLog.push(o); if (beepLog.length > LOG_MAKS) beepLog.splice(0, beepLog.length - LOG_MAKS);
+  tulis('beepLog', beepLog);
+}
+var VERSI_LOG = ((document.querySelector('meta[name=pancawaktu-versi]') || {}).content || '').replace(/^\d+\./, '');
 function konteksBunyi() {
   var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-  if (!bunyiCtx) bunyiCtx = new AC();
+  if (!bunyiCtx) { bunyiCtx = new AC(); try { bunyiCtx.addEventListener('statechange', function () { catatBeep({ hasil: 'konteks' }); }); } catch (e) {} }
   return bunyiCtx;
 }
 function muatBeep() {   // muat fail beep sekali ke ingatan (dipanggil bila beep dihidupkan / ?ujibunyi)
@@ -360,12 +370,13 @@ function muatBeep() {   // muat fail beep sekali ke ingatan (dipanggil bila beep
     .then(function (b) { bufBeep = b; })
     .catch(function () { muatBeepCuba = false; });   // cuba lagi kemudian; sementara itu bunyi sintesis
 }
-function mainBeep(sebab) {
-  beepLog.push({ t: kini(), sebab: sebab || '', jenis: bufBeep ? 'fail' : 'sintesis' });
+function mainBeep(sebab, ev) {
+  var rek = { sebab: sebab || '', jenis: bufBeep ? 'fail' : 'sintesis', lewat: ev ? Math.round(kini() - ev) : null };
   try {
-    if (!konteksBunyi()) { status.bunyiDisekat = true; return; }
+    if (!konteksBunyi()) { status.bunyiDisekat = true; rek.hasil = 'disekat'; catatBeep(rek); return; }
     var go = function () {
       status.bunyiDisekat = bunyiCtx.state !== 'running';
+      rek.hasil = status.bunyiDisekat ? 'disekat' : 'dimain'; catatBeep(rek);
       var c = bunyiCtx, t0 = c.currentTime + 0.05, kuat = Math.max(0.05, Math.min(1, +TETAPAN.BEEP_KUAT || 0.8));
       if (bufBeep) {   // fail beep.mp3 (3 beep)
         var ul = Math.max(1, Math.min(5, Math.round(+TETAPAN.BEEP_ULANG || 1))), gb = c.createGain();
@@ -386,15 +397,16 @@ function mainBeep(sebab) {
     };
     if (bunyiCtx.state === 'running') return go();
     // Chrome tanpa --autoplay-policy: resume() boleh tergantung selama-lamanya → tandakan disekat selepas 1.5 s
-    var siap = false, tamat = setTimeout(function () { if (!siap) status.bunyiDisekat = true; }, 1500);
-    if (bunyiCtx.resume) bunyiCtx.resume().then(function () { siap = true; clearTimeout(tamat); go(); }, function () { status.bunyiDisekat = true; });
-  } catch (e) { status.bunyiDisekat = true; }
+    var siap = false, tamat = setTimeout(function () { if (!siap) { status.bunyiDisekat = true; rek.hasil = 'disekat'; rek.nota = 'resume tergantung'; catatBeep(rek); } }, 1500);
+    if (bunyiCtx.resume) bunyiCtx.resume().then(function () { siap = true; clearTimeout(tamat); rek.nota = 'resume'; go(); }, function () { status.bunyiDisekat = true; rek.hasil = 'disekat'; rek.nota = 'resume gagal'; catatBeep(rek); });
+  } catch (e) { status.bunyiDisekat = true; rek.hasil = 'disekat'; rek.nota = String(e && e.message || e).slice(0, 80); catatBeep(rek); }
 }
 function semakBeep(t, j) {
   if (!TETAPAN.BEEP || !j || !j.beep) return;
   for (var i = 0; i < j.beep.length; i++) {
     var ev = j.beep[i];
-    if (t >= ev && t < ev + 5000 && !dahBeep[ev]) { dahBeep[ev] = 1; mainBeep(new Date(ev + MY).toISOString().slice(11, 19)); }
+    if (t >= ev && t < ev + 5000 && !dahBeep[ev]) { dahBeep[ev] = 1; mainBeep(new Date(ev + MY).toISOString().slice(11, 19), ev); }
+    else if (t >= ev + 5000 && t < ev + 10 * MIN && !dahBeep[ev] && ev > dimuatPada) { dahBeep[ev] = 1; catatBeep({ sebab: new Date(ev + MY).toISOString().slice(11, 19), hasil: 'terlepas', lewat: Math.round(t - ev) }); }
   }
 }
 function seterusnya(t) {
@@ -919,6 +931,24 @@ document.addEventListener('visibilitychange', jagaSkrin); jagaSkrin();
 
 /* ── Tiada kekunci pintas sendiri: desktop ini juga PC live OBS, jadi taipan yang
    tersasar ke tetingkap TV tidak boleh mencetus apa-apa. Muat semula: Ctrl+R / F5 Chrome. ── */
+
+/* ── ?log : senarai log beep peranti ini (buka dalam tab baru profil kiosk; Ctrl+W untuk tutup). Tiada gelung/bunyi. ── */
+if (q.has('log')) {
+  var esc = function (x) { return String(x == null ? '' : x).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); };
+  var baris = beepLog.slice().reverse().map(function (o) {
+    var d = new Date(o.pada + MY).toISOString(), w = d.slice(8, 10) + '/' + d.slice(5, 7) + ' ' + d.slice(11, 19);
+    var warna = o.hasil === 'dimain' ? '#8fd19e' : o.hasil === 'disekat' || o.hasil === 'terlepas' ? '#ff8a80' : '#D9B96B';
+    return '<tr><td>' + w + '</td><td>' + esc(o.sebab) + '</td><td style="color:' + warna + '">' + esc(o.hasil) + '</td><td>' + esc(o.jenis) + '</td><td>' + esc(o.ctx) + '</td><td>' + (o.lewat == null ? '' : (o.lewat / 1000).toFixed(1) + ' s') + '</td><td>' + esc(o.nota) + '</td><td>' + esc(o.v) + '</td></tr>';
+  }).join('');
+  document.body.innerHTML = '<div style="position:fixed;inset:0;overflow:auto;background:#04140E;color:#F3ECDC;font:16px/1.5 Consolas,monospace;padding:28px;z-index:99">'
+    + '<h1 style="font:600 30px \'Cormorant Garamond\',serif;color:#D9B96B;margin:0 0 6px">Log beep PancaWaktu</h1>'
+    + '<p style="margin:0 0 18px;opacity:.75">' + beepLog.length + ' rekod terakhir (maks ' + LOG_MAKS + '), terbaru di atas · beep ' + ((baca('susunan') || {}).beep === true ? 'hidup' : 'mati') + ' · Ctrl+W untuk tutup tab ini</p>'
+    + '<table style="border-collapse:collapse;width:100%"><thead><tr style="color:#D9B96B;text-align:left"><th>Masa</th><th>Beep untuk</th><th>Hasil</th><th>Jenis</th><th>Audio</th><th>Lewat</th><th>Nota</th><th>Versi</th></tr></thead><tbody>'
+    + (baris || '<tr><td colspan="8" style="opacity:.6;padding-top:12px">Belum ada rekod.</td></tr>') + '</tbody></table></div>';
+  document.title = 'Log beep · PancaWaktu';
+  return;
+}
+try { if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', function () { catatBeep({ hasil: 'peranti', nota: 'peranti audio berubah' }); }); } catch (e) {}
 
 /* ── Mula ── */
 senaraiBulan(kini()).forEach(function (b) { muatCacheBulan(b[0] + '-' + pad(b[1])); });
