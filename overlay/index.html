@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="overlay-versi" content="20261223.1">
+<meta name="overlay-versi" content="20261223.2">
 <title>Overlay Siaran MKSLB</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -83,8 +83,9 @@ body{background:transparent;color:var(--krim);font-family:var(--sans);-webkit-fo
 .lj-waktu.sorot .lj-nilai{background:var(--emas);color:var(--hijau);padding:6px 16px;margin-left:-16px;margin-right:-16px}
 .lj-qr{opacity:0;transform:translateY(20px);text-align:center;padding-top:14px}
 .lj-qr-tajuk{font-family:var(--serif);font-weight:700;font-size:32px;letter-spacing:.06em;color:var(--emas);line-height:1;margin-bottom:10px}
-.lj-qr img{width:300px;height:300px;border-radius:4px}
-.lajur.papar-qr .lj-tukar{height:366px}
+.lj-qr img{display:block;width:306px;height:306px;border-radius:4px}
+.lj-qr-nota{margin-top:12px;font-size:21px;font-weight:600;line-height:1.2;color:var(--krim);white-space:nowrap}
+.lajur.papar-qr .lj-tukar{height:399px}
 .lajur.papar-qr .lj-qr{opacity:1;transform:none}
 .lajur.papar-qr .lj-waktu{opacity:0;transform:translateY(-20px)}
 /* ===== gaya khutbah: lapisan latar (letak DI BAWAH slaid + kamera dalam OBS) =====
@@ -238,7 +239,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
   <div class="qr" id="el-qr">
     <div class="qr-tajuk">INFAQ ONLINE</div>
     <div class="qr-sub">Imbas dengan aplikasi bank anda</div>
-    <img src="/overlay/qr-infaq.webp" alt="">
+    <img src="/overlay/qr-infaq-2.webp" alt="">
   </div>
 </template>
 <template id="tpl-menegak">
@@ -254,7 +255,8 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
       </div>
       <div class="lj-qr" id="el-qr">
         <div class="lj-qr-tajuk">INFAQ ONLINE</div>
-        <img src="/overlay/qr-infaq.webp" alt="">
+        <img src="/overlay/qr-infaq-2.webp" alt="">
+        <div class="lj-qr-nota">Imbas dengan aplikasi bank</div>
       </div>
     </div>
   </div>
