@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Takwim Pengimarahan — MKSLB</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="takwim-versi" content="20261222.0753">
+<meta name="takwim-versi" content="20261223.1124">
 
 <!-- ════════════════════════════════════════════════════════════════════════
      TAKWIM PENGIMARAHAN — Masjid Kampung Sungai Lang Baru  ·  v3
@@ -389,6 +389,11 @@ button.danger{ background:#6e2b2b; color:#f7dcdc; border:1px solid #8a3a3a; }
 .uedlbl{ font-size:13px; font-weight:700; color:var(--gold); } .uedlbl.hidden{ display:none; }
 @media (max-width:640px){ #umumModal .seg button{ padding:7px 12px; } .uedb button{ padding:7px 10px; } }
 .uedb{ display:flex; gap:6px; margin-left:auto; } .uedb button{ padding:7px 12px; } .uedb .hidden{ display:none; }
+.rkepala .hidden{ display:none; } .rkepala{ justify-content:space-between; margin-bottom:6px; min-height:34px; } .rkepala span{ display:flex; gap:8px; }
+#ralatSenarai{ font-size:13px; line-height:1.45; color:var(--paper-dim); max-height:240px; overflow:auto; }
+.rlt{ display:grid; grid-template-columns:82px 68px minmax(0,1fr); column-gap:10px; padding:7px 0; border-top:1px solid rgba(255,255,255,.09); }
+.rlt:first-child{ border-top:0; } .rlt .rm{ font-variant-numeric:tabular-nums; } .rlt .rs{ color:var(--gold); font-weight:700; }
+.rlt .rt{ color:#ffb4a8; overflow-wrap:anywhere; } .rlt.pulih .rt{ color:inherit; } .rlt .rn{ grid-column:3; font-size:12px; opacity:.8; }
 #uEditTeks{ display:block; width:100%; min-height:300px; height:52vh; resize:vertical; border:2px solid var(--gold); outline:none; }
 #uEditTeks.hidden, #uPreview.hidden{ display:none; }
 .uednote{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 10px; margin-top:8px;
@@ -760,6 +765,10 @@ button.danger{ background:#6e2b2b; color:#f7dcdc; border:1px solid #8a3a3a; }
       <button class="danger" id="sPutus" type="button">Putuskan</button>
       <span style="display:flex;gap:8px"><button class="ghost" id="sTutup" type="button">Tutup</button><button id="sSimpan" type="button">Simpan &amp; sambung</button></span>
     </div>
+    <div class="msec" style="margin-top:14px">
+      <div class="row rkepala"><b>Log ralat</b><span><button id="ralatSalin" class="ghost" type="button">Salin</button><button id="ralatKosong" class="ghost" type="button">Kosongkan</button></span></div>
+      <div id="ralatSenarai"></div>
+    </div>
     <div class="msec" style="margin-top:14px;margin-bottom:0">
       <div class="row" style="margin-bottom:6px"><b>Sandaran manual</b></div>
       <div class="row"><button id="btnEksport" class="ghost" type="button">💾 Eksport fail</button>
@@ -914,7 +923,7 @@ function idbPut(k,v){ return idb().then(db=>new Promise((ok,ko)=>{ const tx=db.t
 function tulisFoto(){
   const lama=()=>{ localStorage.setItem(LS_PHOTOS,JSON.stringify(PHOTOS)); };
   if(!FOTO_IDB){ try{ lama(); return Promise.resolve(); }catch(e){ return Promise.reject(e); } }
-  return idbPut("photos",PHOTOS).catch(e=>{ console.warn("IndexedDB gagal simpan foto — cuba localStorage",e); FOTO_IDB=false; lama(); });
+  return idbPut("photos",PHOTOS).catch(e=>{ console.warn("IndexedDB gagal simpan foto — cuba localStorage",e); catatRalat("Storan",e,"simpan foto"); FOTO_IDB=false; lama(); });
 }
 
 const ovKey=(y,m)=> y+"-"+m;
@@ -2083,7 +2092,7 @@ async function tvPosSimpan(){
   if(!tvAll().length){ msg.textContent="✓ Disimpan."; return; }
   msg.textContent="Menyusun semula slaid…";
   try{ await tvCommit([],"Saluran TV: kedudukan "+t+" / "+p); saveState(); renderTvList(); msg.textContent="✓ Disusun semula. TV ikut dalam ~5–10 minit."; }
-  catch(e){ console.error(e); msg.textContent="⚠️ Gagal: "+e.message; }
+  catch(e){ console.error(e); catatRalat("TV",e,"kedudukan"); msg.textContent="⚠️ Gagal: "+e.message; }
 }
 function openTv(ctx){            /* ctx = {y,m,d,ev} dari program, atau kosong */
   let id=null; if(ctx&&ctx.ev){ const k=tvIdEv(ctx.y,ctx.m,ctx.d,ctx.ev); if((STATE.tv||{})[k]) id=k; }
@@ -2122,7 +2131,7 @@ async function tvHantar(){
     if(F.ev && F.y) setSiar(F.y,F.m,F.d,F.ev,"t",true); else saveState();
     tvLoadForm(e.id); renderTvList(); refreshTvUI();
     $("tvFormMsg").textContent="✓ Disimpan. TV dikemas kini dalam ~5–10 minit.";
-  }catch(err){ console.error(err); msg.textContent="⚠️ Gagal: "+(err.status===403||err.status===404?"token tiada akses tulis ke repo laman.":err.message); }
+  }catch(err){ console.error(err); catatRalat("TV",err,"hantar"); msg.textContent="⚠️ Gagal: "+(err.status===403||err.status===404?"token tiada akses tulis ke repo laman.":err.message); }
   finally{ btn.disabled=false; }
 }
 async function tvBuang(){
@@ -2132,7 +2141,7 @@ async function tvBuang(){
   try{ TV_BUANG.add(e.fail); delete STATE.tv[e.id]; await tvCommit([],"Saluran TV: buang "+(e.tajuk||e.fail));
     if(e.y && e.evTitle){ const ev=eventsFor(e.y,e.m,e.d).find(x=>x.title===e.evTitle); if(ev) setSiar(e.y,e.m,e.d,ev,"t",false); else saveState(); } else saveState();
     tvLoadForm(null); msg.textContent="✓ Dibuang. Hilang dari TV dalam ~5–10 minit."; renderTvList(); refreshTvUI();
-  }catch(err){ console.error(err); msg.textContent="⚠️ Gagal: "+err.message; }
+  }catch(err){ console.error(err); catatRalat("TV",err,"buang"); msg.textContent="⚠️ Gagal: "+err.message; }
 }
 function refreshTvUI(){ renderUpcoming(); if(modalDate){ renderTvBtns(modalDate.y,modalDate.m,modalDate.d); renderSiarRows(modalDate.y,modalDate.m,modalDate.d); } }
 function wireTv(){
@@ -2427,7 +2436,7 @@ async function tgJadual(){
     await tgHantarKeBot(STATE.tg[id], TGF, evs.map(e=>e.title).join(" + ")+" "+d+"/"+m);
     TGF=null; $("uTgFile").value="";
     msg.textContent= now?"✓ Dihantar ke bot — masuk kumpulan dalam ±1 minit.":"✓ Dijadualkan · "+tgFmt(STATE.tg[id].bila)+". Bot lapor bila dah hantar.";
-  }catch(e){ console.error(e); msg.textContent="⚠️ Gagal: "+(e.message||e); }
+  }catch(e){ console.error(e); catatRalat("Telegram",e,"jadual"); msg.textContent="⚠️ Gagal: "+(e.message||e); }
   finally{ const t=msg.textContent; btn.disabled=false; tgRender(); msg.textContent=t; }
 }
 /* simpan jadual → sync state → commit gambar/penanda ke tg/ (mencetus bot serta-merta) */
@@ -2487,7 +2496,7 @@ async function tgbJadual(){
     await tgHantarKeBot(STATE.tg[id], TGB.img, tajuk);
     const t=now?"✓ Dihantar ke bot — masuk kumpulan dalam ±1 minit.":"✓ Dijadualkan · "+tgFmt(bila)+".";
     tgbLoad(null); msg.textContent=t; await tgMuatHantar(); renderTgList();
-  }catch(e){ console.error(e); msg.textContent="⚠️ Gagal: "+(e.message||e); }
+  }catch(e){ console.error(e); catatRalat("Telegram",e,"jadual takwim bulanan"); msg.textContent="⚠️ Gagal: "+(e.message||e); }
   finally{ btn.disabled=false; }
 }
 async function tgBatal(){
@@ -2966,7 +2975,7 @@ async function syncNow(reason){
       }catch(e){ if(e.status===422||e.status===409){ galatAkhir=e; BASE.head=null; await tidurMs(1200*(attempt+1)); continue; } throw e; }   // branch bergerak (atau ref basi) → tunggu, tarik semula
     }
     if(!siap) throw galatAkhir||new Error("sync tidak selesai");   // dulu: 4× 422 tetap lapor "Disegerak"
-    lastSyncAt=Date.now(); SYNC_RALAT=null; setSyncUI("ok","Disegerak "+hhmm(lastSyncAt));
+    lastSyncAt=Date.now(); SYNC_RALAT=null; ralatPulih(); setSyncUI("ok","Disegerak "+hhmm(lastSyncAt));
     return true;
   }catch(e){
     console.error(e);
@@ -2974,7 +2983,7 @@ async function syncNow(reason){
     const hadKadar = (e.status===403||e.status===429) && /rate limit|abuse|secondary/i.test(e.message||"");
     const msg = hadKadar?"Had GitHub sementara — cuba semula dalam 1 minit": e.status===401?"Token tidak sah": e.status===403?"Token tiada akses": e.status===404?"Repo tidak dijumpai": (!navigator.onLine?"Luar talian — akan cuba lagi":"Gagal sync");
     setSyncUI(hadKadar?"busy":"err",msg);
-  SYNC_RALAT={ at:Date.now(), status:e.status||"", msg:String(e.message||e).slice(0,300) };
+    SYNC_RALAT={ at:Date.now(), status:e.status||"", msg:String(e.message||e).slice(0,300) }; catatRalat("Sync",e,reason);
     try{ const el=$("btnSync"); if(el) el.title=String(e.message||"").slice(0,200); }catch(_){}
     if(hadKadar){ clearTimeout(syncHadTimer); syncHadTimer=setTimeout(()=>syncNow("had-kadar"),60e3); }
     return false;
@@ -2999,6 +3008,41 @@ function adaModalTerbuka(){ return !!document.querySelector(".modal:not(.hidden)
 function bolehAutoMuat(){ try{ const t=+sessionStorage.getItem("takwim-automuat")||0; if(Date.now()-t<10*60e3) return false;
   sessionStorage.setItem("takwim-automuat",String(Date.now())); }catch(e){} return true; }
 function muatSemula(){ try{ simpanState(); }catch(e){} location.reload(); }
+/* ── Log ralat (23 Dis 2026): 10 ralat terakhir peranti ini, kekal selepas muat semula. Ralat sama berturut-turut dikira ×n
+   (sync berkala cuba setiap minit; tanpa ini, 10 minit luar talian memadam semua rekod lain). Token tidak pernah direkod. ── */
+var LS_RALAT="takwim-mkslb-ralat-v1", RALAT_MAKS=10, RALAT_MEM=null;
+function bacaRalat(){
+  if(RALAT_MEM) return RALAT_MEM;                  /* storan gagal → log dalam ingatan sahaja */
+  try{ const l=JSON.parse(localStorage.getItem(LS_RALAT)||"[]"); return Array.isArray(l)?l.filter(isObj).slice(0,RALAT_MAKS):[]; }catch(e){ return []; }
+}
+function tulisRalat(l){ try{ localStorage.setItem(LS_RALAT,JSON.stringify(l)); RALAT_MEM=null; }catch(e){ RALAT_MEM=l; } }
+function catatRalat(sumber,e,sebab){
+  try{
+    let msg=String((e&&e.message)||e||"ralat tidak diketahui").replace(/(github_pat_|gh[a-z]_)\w+/g,"[token]");
+    if(SYNC&&SYNC.token) msg=msg.split(SYNC.token).join("[token]");
+    msg=msg.slice(0,200);
+    const now=Date.now(), l=bacaRalat(), a=l[0];   /* terbaru di depan */
+    if(a && a.sumber===sumber && a.msg===msg && !a.pulih){ a.n=(a.n||1)+1; a.akhir=now; }
+    else l.unshift({ at:now, sumber, msg, sebab:sebab||"", luar:!navigator.onLine, v:VERSI_KOD });
+    tulisRalat(l.slice(0,RALAT_MAKS)); lukisRalat();
+  }catch(x){ console.warn("log ralat",x); }
+}
+function ralatPulih(){                             /* sync berjaya → tandakan ralat sync yang masih terbuka */
+  const l=bacaRalat(); let ubah=false;
+  l.forEach(a=>{ if(a.sumber==="Sync" && !a.pulih){ a.pulih=Date.now(); ubah=true; } });
+  if(ubah){ tulisRalat(l); lukisRalat(); }
+}
+const tkhm=t=>{ const d=new Date(t); return pad2(d.getDate())+"/"+pad2(d.getMonth()+1)+" "+hhmm(t); };
+function ralatNota(a){ return [ a.n>1?"×"+a.n+" hingga "+(new Date(a.akhir).toDateString()===new Date(a.at).toDateString()?hhmm(a.akhir):tkhm(a.akhir)):"",
+  a.sebab, a.luar?"luar talian":"", a.pulih?"pulih "+(new Date(a.pulih).toDateString()===new Date(a.at).toDateString()?hhmm(a.pulih):tkhm(a.pulih)):"" ].filter(Boolean).join(" · "); }
+function lukisRalat(){
+  const k=$("ralatSenarai"); if(!k) return; const l=bacaRalat(); k.textContent="";
+  $("ralatSalin").classList.toggle("hidden",!l.length); $("ralatKosong").classList.toggle("hidden",!l.length);
+  if(!l.length){ k.textContent="Tiada ralat direkod pada peranti ini."; return; }
+  l.forEach(a=>{ const b=document.createElement("div"); b.className="rlt"+(a.sumber==="Sync"&&a.pulih?" pulih":"");
+    [["rm",tkhm(a.at)],["rs",a.sumber],["rt",a.msg],["rn",ralatNota(a)]].forEach(([c,t])=>{ if(!t) return; const x=document.createElement("span"); x.className=c; x.textContent=t; b.appendChild(x); });
+    k.appendChild(b); });
+}
 let syncHadTimer=null, SYNC_RALAT=null;   /* ralat sync terakhir — dipapar dalam tetingkap ☁️ supaya tak perlu screenshot */
 function queueSync(){ if(!syncReady()) return; clearTimeout(syncTimer); setSyncUI("busy","Menunggu simpan…"); syncTimer=setTimeout(()=>syncNow("ubah"),1500); }
 
@@ -3007,11 +3051,16 @@ function openSync(){
   $("sToken").value=SYNC.token||""; $("sDataRepo").value=SYNC.dataRepo; $("sPubRepo").value=SYNC.pubRepo; $("sBranch").value=SYNC.branch;
   $("sResult").textContent = (syncReady() ? ("Disambung. Sync terakhir: "+(lastSyncAt?hhmm(lastSyncAt):"—")) : "Belum disambung.")
     + (SYNC_RALAT ? "\n⚠️ Ralat terakhir "+hhmm(SYNC_RALAT.at)+" — "+SYNC_RALAT.msg : "");
-  $("sResult").style.whiteSpace="pre-wrap";
+  $("sResult").style.whiteSpace="pre-wrap"; lukisRalat();
   $("syncModal").classList.remove("hidden");
 }
 function wireSync(){
   $("btnSync").addEventListener("click",openSync);
+  $("ralatKosong").addEventListener("click",()=>{ tulisRalat([]); lukisRalat(); });
+  $("ralatSalin").addEventListener("click",async()=>{ const b=$("ralatSalin");
+    const t="Log ralat Takwim ("+VERSI_KOD+")\n"+bacaRalat().map(a=>{ const n=ralatNota(a); return tkhm(a.at)+" | "+a.sumber+" | "+a.msg+(n?" | "+n:"")+(a.v&&a.v!==VERSI_KOD?" | "+a.v:""); }).join("\n");
+    try{ await navigator.clipboard.writeText(t); b.textContent="Disalin"; }catch(e){ b.textContent="Gagal salin"; }
+    setTimeout(()=>b.textContent="Salin",1500); });
   $("sTutup").addEventListener("click",()=> $("syncModal").classList.add("hidden"));
   $("syncModal").addEventListener("click",e=>{ if(e.target===$("syncModal")) $("syncModal").classList.add("hidden"); });
   $("sSimpan").addEventListener("click",async()=>{
@@ -3159,7 +3208,7 @@ async function terbit(){
     tandaUbah(); saveState();
     setStatus("✓ Takwim "+label+" diterbitkan — laman & TV masjid dikemas kini (laman ~1 minit, TV ~5–10 minit).",true);
   }catch(e){
-    console.error(e);
+    console.error(e); catatRalat("Terbit",e);
     setStatus("⚠️ Terbit gagal: "+(e.status===403||e.status===404?"token tiada akses tulis ke repo laman.":e.message),true);
   }finally{ btn.disabled=false; }
 }
