@@ -5,7 +5,7 @@
 <meta name="google" content="notranslate">   <!-- darurat29: tiada popup Google Translate di kiosk -->
 <script>if(!/\/$/.test(location.pathname))location.replace(location.pathname+'/'+location.search+location.hash)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="pancawaktu-versi" content="20261222.darurat36">
+<meta name="pancawaktu-versi" content="20261223.darurat37">
 <meta name="robots" content="noindex">
 <title>PancaWaktu · Masjid Kampung Sungai Lang Baru</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -444,7 +444,7 @@ function slaidAktif(t) {
     senarai.push({ fail: v.fail, url: v.url, tajuk: v.tajuk, video: true });
   });
   var dahAda = {};   // darurat25: fail yang sama dikira sekali (cth manifest Takwim tersync dua kali selepas sync gagal)
-  return tapisGiliran(senarai.filter(function (s) {
+  return sisipDuka(tapisGiliran(senarai.filter(function (s) {
     if (!s || !s.url || rosak[s.url] || dahAda[s.url]) return false;
     dahAda[s.url] = 1;
     if (s.mula && k < s.mula) return false;
@@ -454,7 +454,7 @@ function slaidAktif(t) {
   }).sort(function (a, b) {   // ikut Kedudukan (awalan nama fail, cth 10-09 < 10-11 < 10-12), sama seperti mySolatime
     var fa = a.fail || a.url.split('/').pop(), fb = b.fail || b.url.split('/').pop();
     return fa < fb ? -1 : fa > fb ? 1 : 0;
-  }));
+  })));
 }
 /* Giliran (darurat24): bagi Kedudukan dalam TETAPAN.GILIRAN, hanya SATU slaid dipapar setiap pusingan;
    pusingan berikutnya slaid seterusnya dalam kumpulan itu. Penunjuk disimpan (kekal selepas muat semula). */
@@ -476,6 +476,139 @@ function majuGiliran() {   // dipanggil bila putaran kembali ke slaid pertama (p
   (TETAPAN.GILIRAN || []).forEach(function (k) { giliranPtr[k] = ((giliranPtr[k] || 0) + 1) % 1000; });
   try { tulis('giliran', giliranPtr); } catch (e) {}
 }
+
+/* ══ BERITA DUKA (darurat37, 23 Dis 2026): hebahan aktif dari e-Takziah (GAS, sumber sama dengan kad di landing) ══
+   Setiap hebahan dilukis menjadi SATU gambar 1920×1080 dalam peranti, kemudian disisip ke dalam putaran sebagai slaid skrin
+   penuh biasa. Azan/iqamah/solat/khutbah dan siaran tetap menang (peraturan skrin penuh sedia ada).
+   • Kekerapan: satu setiap SELA slaid; selepas pengurusan selesai, setiap SELA_SELESAI slaid.
+   • Sebelum/semasa pengurusan: jadual penuh. Selepas aktiviti terakhir + 1 jam: tahlil + doa sahaja.
+   • Tamat: hari pengurusan + 2 (sama dengan landing), atau bila status dalam Sheet = PADAM.
+   • No. telefon waris dan alamat TIDAK dipapar dan tidak disimpan dalam peranti.
+   • Nama bermula UJIAN / TEST / CONTOH diabaikan. Semua ralat di sini ditelan: putaran biasa tidak terjejas.
+   Matikan: susunan.json "beritaDuka": false. Pratonton: ?duka=demo (jadual) / ?duka=demo2 (selesai). */
+var DUKA = { AKTIF: true, SAAT: 20, SELA: 4, SELA_SELESAI: 8, MINIT: 3, SAH_JAM: 24,
+  API: 'https://script.google.com/macros/s/AKfycbzo11cX9IMulAFMP2k4vsOpz6T9KnTRf_AiH5CrZ8o9fSILn_Sdo0oMF622CEv7bSj_/exec' };
+var dukaData = null, dukaSlaid = [], dukaKunci = '', dukaLukis = 0;
+function sisipDuka(s) {
+  try {
+    if (!DUKA.AKTIF || !dukaSlaid.length) return s;
+    var sela = dukaSlaid.some(function (d) { return !d.selesai; }) ? DUKA.SELA : DUKA.SELA_SELESAI, out = [], n = 0;
+    var tambah = function () { var d = dukaSlaid[n % dukaSlaid.length]; out.push({ fail: '10-02-duka-' + n, url: d.url + '#d' + n, tajuk: 'Berita Duka', duka: true }); n++; };
+    s.forEach(function (x, i) { out.push(x); if ((i + 1) % sela === 0) tambah(); });
+    while (n < dukaSlaid.length) tambah();                                   // putaran pendek: setiap arwah tetap keluar sekali
+    return out;
+  } catch (e) { console.warn('duka', e); return s; }
+}
+function bersihDuka(h) {                                                       // simpan medan yang dipapar sahaja
+  var T = /^\d{4}-\d\d-\d\d$/, x = function (v, n) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n); };
+  if (!h || !T.test(h.tarikhUrus || '') || !x(h.nama, 80) || /^(UJIAN|TEST|CONTOH)\b/i.test(x(h.nama, 80))) return null;
+  return { nama: x(h.nama, 80), gelaran: h.jantina === 'P' ? 'Allahyarhamah' : 'Allahyarham', p: h.jantina === 'P',
+    umur: h.umur == null || h.umur === '' || isNaN(Number(h.umur)) ? '' : Number(h.umur), mati: T.test(h.tarikhMeninggal || '') ? h.tarikhMeninggal : '', urus: h.tarikhUrus,
+    tahlil: x(h.tahlil, 120), jadual: (Array.isArray(h.jadual) ? h.jadual : []).filter(function (j) { return j && j.aktiviti && /^\d\d:\d\d$/.test(j.masa || ''); })
+      .slice(0, 5).map(function (j) { return { a: x(j.aktiviti, 30), m: j.masa, l: x(j.lokasi, 70) }; }) };
+}
+function segarkanDuka() {
+  if (!DUKA.AKTIF || dukaDemo) return Promise.resolve();
+  var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, 30000) : 0;
+  return fetch(DUKA.API + '?t=' + Date.now(), { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (j) {
+      if (!j || !j.ok || !Array.isArray(j.hebahan)) throw new Error('format');
+      dukaData = { pada: Date.now(), h: j.hebahan.map(bersihDuka).filter(Boolean).slice(0, 6) }; tulis('duka', dukaData); status.duka = Date.now();
+    }).catch(function (e) { status.dukaRalat = String(e && e.message || e).slice(0, 80); })
+    .then(function () { clearTimeout(tm); return binaDuka(); });
+}
+function dukaSelesai(h, t) {
+  var k = kunci(t); if (k !== h.urus) return k > h.urus;
+  var akhir = h.jadual.map(function (j) { return j.m; }).sort().pop();
+  return !!akhir && t > pada(k, akhir) + JAM;
+}
+function binaDuka() {                                                          // lukis semula hanya bila isi, hari atau fasa berubah
+  try {
+    var t = kini(), k = kunci(t);
+    var h = DUKA.AKTIF && dukaData && Date.now() - dukaData.pada < DUKA.SAH_JAM * JAM ? dukaData.h.filter(function (x) { return k <= tambahHari(x.urus, 2); }) : [];
+    var kc = h.length ? k + '|' + JSON.stringify(h.map(function (x) { return [x, dukaSelesai(x, t)]; })) : '';
+    if (kc === dukaKunci) return Promise.resolve();
+    dukaKunci = kc; var giliran = ++dukaLukis;
+    return fonDuka().then(function () { return Promise.all(h.map(function (x) { return lukisDuka(x, t); })); }).then(function (g) {
+      if (giliran !== dukaLukis) return;
+      var lama = dukaSlaid; dukaSlaid = g.filter(Boolean);
+      setTimeout(function () { lama.forEach(function (x) { URL.revokeObjectURL(x.url); }); }, 2 * MIN);
+    }).catch(function (e) { dukaKunci = ''; status.dukaRalat = 'lukis: ' + String(e && e.message || e).slice(0, 70); });
+  } catch (e) { status.dukaRalat = 'bina: ' + String(e && e.message || e).slice(0, 70); return Promise.resolve(); }
+}
+function fonDuka() {
+  if (!document.fonts || !document.fonts.load) return Promise.resolve();
+  var tunggu = new Promise(function (ok) { setTimeout(ok, 8000); });
+  return Promise.race([tunggu, Promise.all(['700 100px "Cormorant Garamond"', '600 40px "Plus Jakarta Sans"', '800 80px "Plus Jakarta Sans"'].map(function (f) { return document.fonts.load(f, 'Aa0'); })
+    .concat([document.fonts.load('700 70px Amiri', 'إِنَّا')])).catch(function () {})]);
+}
+function lukisDuka(h, t) {
+  var W = 1920, H = 1080, c = document.createElement('canvas'); c.width = W; c.height = H;
+  var x = c.getContext('2d'), EMAS = '#E9C96A', KRIM = '#F4ECD8', REDUP = '#B4C2B7', selesai = dukaSelesai(h, t), k = kunci(t);
+  var SERIF = '"Cormorant Garamond",Georgia,serif', SANS = '"Plus Jakarta Sans",system-ui,sans-serif', ARAB_F = 'Amiri,"Traditional Arabic",serif';
+  var fon = function (b, z, f) { x.font = b + ' ' + z + 'px ' + f; };
+  var jarak = function (n) { try { x.letterSpacing = n + 'px'; } catch (e) {} };
+  var tulisT = function (s, px, py, al, w) { x.textAlign = al || 'left'; x.fillStyle = w || KRIM; x.fillText(s, px, py); };
+  var balut = function (s, lebar) { var o = [], b = ''; s.split(' ').forEach(function (w) { var n = b ? b + ' ' + w : w; if (b && x.measureText(n).width > lebar) { o.push(b); b = w; } else b = n; }); if (b) o.push(b); return o; };
+  var muatkan = function (s, lebar, maks, min, baris, b, f) { for (var z = maks; ; z -= 2) { fon(b, z, f); var o = balut(s, lebar); if (z <= min || (o.length <= baris && o.every(function (l) { return x.measureText(l).width <= lebar; }))) return { z: z, o: o }; } };
+  var tajukKes = function (s) { return s.toLowerCase().replace(/(^|[\s(\/-])([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); }).replace(/ (Di|Dan|Ke|Pada|Atau|Dari) /g, function (m) { return m.toLowerCase(); }); };
+  var tempat = function (l) { return /^MASJID-?\s*MKSLB$/i.test(l) ? 'Masjid Kg. Sungai Lang Baru' : tajukKes(l); };
+  var trk = function (kk) { var p = bahagian(pada(kk, '12:00')); return HARI[p.dow] + ', ' + p.d + ' ' + BULAN[p.m - 1] + ' ' + p.y; };
+  var jamT = function (m) { var a = pada(k, m), p = bahagian(a); return [(p.h % 12 || 12) + '.' + pad(p.mi), bahagianHari(a)]; };
+  // latar + bingkai
+  var g = x.createRadialGradient(W / 2, -60, 80, W / 2, 300, 1250); g.addColorStop(0, '#0A4233'); g.addColorStop(.55, '#042F24'); g.addColorStop(1, '#021C15');
+  x.fillStyle = g; x.fillRect(0, 0, W, H); x.strokeStyle = 'rgba(212,175,55,.55)'; x.lineWidth = 2; x.strokeRect(34, 34, W - 68, H - 68); x.strokeStyle = 'rgba(212,175,55,.22)'; x.lineWidth = 1; x.strokeRect(46, 46, W - 92, H - 92);
+  x.textBaseline = 'alphabetic';
+  var rtl = function (s, px, py, z, w) { x.direction = 'rtl'; fon('700', z, ARAB_F); tulisT(s, px, py, 'center', w); x.direction = 'ltr'; };
+  rtl('إِنَّا لِلّٰهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ', W / 2, 142, 66, EMAS);
+  fon('700', 32, SANS); jarak(12); tulisT('BERITA DUKA', W / 2 + 6, 240, 'center', KRIM); jarak(0);
+  var doa = h.p ? 'اللّٰهُمَّ اغْفِرْ لَهَا وَارْحَمْهَا وَعَافِهَا وَاعْفُ عَنْهَا' : 'اللّٰهُمَّ اغْفِرْ لَهُ وَارْحَمْهُ وَعَافِهِ وَاعْفُ عَنْهُ';
+  var garis = function (a, b, y) { x.strokeStyle = 'rgba(212,175,55,.35)'; x.lineWidth = 2; x.beginPath(); x.moveTo(a, y); x.lineTo(b, y); x.stroke(); };
+  var infoMati = [h.umur === '' ? '' : h.umur + ' tahun', h.mati ? 'Meninggal dunia ' + trk(h.mati) : ''].filter(Boolean);
+  if (selesai || !h.jadual.length) {                                          // satu lajur, di tengah
+    var n = muatkan(h.nama, 1560, 150, 84, 2, '700', SERIF), ada = !!h.tahlil, tinggi = 60 + n.o.length * n.z * 1.02 + 70 + (ada ? 190 : 0), y = 270 + (640 - tinggi) / 2 + 40;
+    fon('600', 46, SANS); tulisT(h.gelaran, W / 2, y, 'center', EMAS); y += n.z * .98 + 14;
+    n.o.forEach(function (l) { fon('700', n.z, SERIF); tulisT(l, W / 2, y, 'center'); y += n.z * 1.02; }); y -= n.z * 1.02;
+    fon('600', 40, SANS); y += 78; tulisT(infoMati.join('   ·   '), W / 2, y, 'center', REDUP);
+    if (ada) { y += 62; garis(W / 2 - 240, W / 2 + 240, y); y += 62; fon('700', 32, SANS); jarak(5); tulisT('TAHLIL MALAM 1–3', W / 2 + 2, y, 'center', EMAS); jarak(0); var th = muatkan(tajukKes(h.tahlil), 1560, 62, 40, 1, '700', SANS); fon('700', th.z, SANS); y += 76; tulisT(th.o.join(' '), W / 2, y, 'center'); }
+  } else {
+    // kiri: arwah (nama dikecilkan sehingga keseluruhan lajur muat dalam tinggi kotak jadual)
+    var L = 110, LW = 780, Y0 = 290, KT = 610, inf = [], tl = h.tahlil ? muatkan(tajukKes(h.tahlil), LW, 40, 28, 2, '700', SANS) : null, n2, tg, maksN = 118;
+    fon('600', 36, SANS); infoMati.forEach(function (s) { balut(s, LW).forEach(function (l) { inf.push(l); }); });
+    if (tl) tl.o = tl.o.slice(0, 3);
+    do { n2 = muatkan(h.nama, LW, maksN, 56, 4, '700', SERIF); tg = 42 + 14 + n2.o.length * n2.z + 20 + inf.length * 50 + (tl ? 96 + tl.o.length * (tl.z + 10) : 0); maksN = n2.z - 4; } while (tg > KT && maksN > 52);
+    var yy = Y0 + Math.max(0, (KT - tg) / 2) + 36;
+    fon('600', 42, SANS); tulisT(h.gelaran, L, yy, 'left', EMAS); yy += n2.z * .9 + 14;
+    n2.o.forEach(function (l) { fon('700', n2.z, SERIF); tulisT(l, L, yy); yy += n2.z; }); yy += 56 - n2.z;
+    inf.forEach(function (l) { fon('600', 36, SANS); tulisT(l, L, yy, 'left', REDUP); yy += 50; });
+    if (tl) { garis(L, L + 180, yy - 18); yy += 36; fon('700', 28, SANS); jarak(4); tulisT('TAHLIL MALAM 1–3', L, yy, 'left', EMAS); jarak(0); yy += tl.z + 12; tl.o.forEach(function (l) { fon('700', tl.z, SANS); tulisT(l, L, yy); yy += tl.z + 10; }); }
+    // kanan: jadual (Solat Jenazah dan Pengebumian diutamakan)
+    var R = 980, RW = 770, B = h.jadual, besar = function (j) { return /SOLAT JENAZAH|PENGEBUMIAN/i.test(j.a); };
+    var bila = k === h.urus ? 'Hari ini' : tambahHari(k, 1) === h.urus ? 'Esok' : '';
+    x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(R - 50, Y0, RW + 100, KT); x.strokeStyle = 'rgba(212,175,55,.3)'; x.lineWidth = 1.5; x.strokeRect(R - 50, Y0, RW + 100, KT);
+    fon('700', 28, SANS); jarak(5); tulisT('PENGURUSAN JENAZAH', R, Y0 + 56, 'left', EMAS); jarak(0);
+    var hr = muatkan((bila ? bila + ' · ' : '') + trk(h.urus), RW, 40, 28, 1, '700', SANS); fon('700', hr.z, SANS); tulisT(hr.o.join(' '), R, Y0 + 108);
+    garis(R, R + RW, Y0 + 136);
+    var ruang = KT - 160, jum = B.reduce(function (a, j) { return a + (besar(j) ? 1.6 : 1); }, 0), unit = Math.min(ruang / jum, 112), yr = Y0 + 146 + (ruang - unit * jum) / 2;
+    B.forEach(function (j) {
+      var bb = besar(j), ht = unit * (bb ? 1.6 : 1), zm = Math.min(bb ? 80 : 44, ht * .62), w = jamT(j.m), tm = yr + ht / 2, ax = R + 330, aw = RW - 330;
+      fon('800', zm, SANS); jarak(-1); tulisT(w[0], R, tm + zm * .36, 'left', bb ? EMAS : REDUP); var lb = x.measureText(w[0]).width; jarak(0);
+      var zs = w[1] === 'tengah hari' ? (bb ? 22 : 18) : (bb ? 30 : 22); fon('600', zs, SANS);
+      if (w[1] === 'tengah hari') { tulisT('tengah', R + lb + 10, tm + zm * .36 - zs * 1.1, 'left', REDUP); tulisT('hari', R + lb + 10, tm + zm * .36, 'left', REDUP); } else tulisT(w[1], R + lb + 10, tm + zm * .36, 'left', REDUP);
+      var a = muatkan(tajukKes(j.a), aw, bb ? 46 : 31, 24, 1, '700', SANS), lk = j.l ? muatkan(tempat(j.l), aw, bb ? 32 : 24, 19, 1, '600', SANS) : null;
+      var tt = a.z + (lk ? lk.z * 1.25 : 0), ya = tm - tt / 2 + a.z * .84;
+      fon('700', a.z, SANS); tulisT(a.o.join(' '), ax, ya, 'left', bb ? KRIM : REDUP);
+      if (lk) { fon('600', lk.z, SANS); tulisT(lk.o.join(' '), ax, ya + lk.z * 1.3, 'left', bb ? KRIM : REDUP); }
+      yr += ht;
+    });
+  }
+  rtl(doa, W / 2, 966, 40, EMAS); fon('600', 26, SANS); tulisT('Al-Fatihah buat arwah   ·   Biro Khairat Masjid Kampung Sungai Lang Baru', W / 2, 1022, 'center', REDUP);
+  return new Promise(function (ok, ko) { c.toBlob(function (b) { b ? ok({ url: URL.createObjectURL(b), selesai: selesai }) : ko(new Error('toBlob')); }, 'image/png'); });
+}
+var dukaDemo = /^demo2?$/.test(q.get('duka') || '');
+if (dukaDemo) (function () { var k = kunci(kini()), u = q.get('duka') === 'demo2' ? tambahHari(k, -1) : k; dukaData = { pada: Date.now(), h: [{ nama: 'NAMA CONTOH BIN CONTOH', gelaran: 'Allahyarham', p: false, umur: 70, mati: tambahHari(u, -1), urus: u, tahlil: 'SELEPAS MAGHRIB DI RUMAH ARWAH',
+  jadual: [{ a: 'AMBIL JENAZAH', m: '22:00', l: 'RUMAH' }, { a: 'MANDI & KAPAN', m: '22:15', l: 'MASJID-MKSLB' }, { a: 'TAHLIL ARWAH', m: '22:45', l: 'MASJID-MKSLB' }, { a: 'SOLAT JENAZAH', m: '23:15', l: 'MASJID-MKSLB' }, { a: 'PENGEBUMIAN', m: '23:45', l: 'TANAH PERKUBURAN TAMAN FIRDAUS' }] }] }; })();
 
 /* ── susunan.json: susunan slaid dari Git (zikir harian, video, gambar sandaran).
    Disemak setiap 5 minit; fail tiada/rosak = guna salinan terakhir, atau nilai lalai TETAPAN. ── */
@@ -500,6 +633,7 @@ function terapSusunan(j) {
   if (Array.isArray(j.gambar)) TETAPAN.GAMBAR = j.gambar.filter(function (g) { return g && g.fail; }).map(function (g) {
     return { fail: (g.kedudukan || '10-15') + '-git-' + namaFail(g.fail), url: g.fail, tajuk: g.tajuk || '', mula: g.mula || '', tamat: g.tamat || '', tamatJam: g.tamatJam || '' };
   });
+  DUKA.AKTIF = j.beritaDuka !== false;   // susunan.json "beritaDuka": false = matikan slaid Berita Duka
   muatVideo();
   return true;
 }
@@ -534,6 +668,7 @@ function hentiVideo() { vid.classList.remove('aktif'); try { vid.pause(); } catc
 var rosak = {}, imgs = [document.getElementById('imgA'), document.getElementById('imgB')], lapis = 0, slaidIdx = -1, slaidSejak = 0, slaidUrl = null, slaidItem = null, paparPada = 0, bolehTerakhir = false;
 function penuhUntuk(x) {   // tetapan skrin penuh bagi slaid ini (ikut Kedudukan, 5 aksara awal nama fail); video tidak
   if (!x || x.video) return null;
+  if (x.duka) return { saat: DUKA.SAAT };
   var k = String(x.fail || x.url.split('/').pop()).slice(0, 5);
   for (var i = 0; i < (TETAPAN.SKRIN_PENUH || []).length; i++) if (TETAPAN.SKRIN_PENUH[i].kedudukan === k) return TETAPAN.SKRIN_PENUH[i];
   return null;
@@ -954,12 +1089,14 @@ try { if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) nav
 senaraiBulan(kini()).forEach(function (b) { muatCacheBulan(b[0] + '-' + pad(b[1])); });
 var simpananSusunan = baca('susunan'); if (simpananSusunan) terapSusunan(simpananSusunan);
 segarkanAPI(); segarkanManifest(); segarkanSusunan();
+if (!dukaData) dukaData = baca('duka');
+binaDuka(); segarkanDuka(); setInterval(segarkanDuka, DUKA.MINIT * MIN); setInterval(binaDuka, MIN);
 setInterval(segarkanManifest, TETAPAN.MANIFEST_MINIT * MIN);
 setInterval(segarkanSusunan, TETAPAN.MANIFEST_MINIT * MIN);
 setInterval(segarkanAPI, TETAPAN.API_JAM * JAM);
 var kunciHari = '';
 setInterval(function () { var k = kunci(kini()); if (k !== kunciHari) { if (kunciHari) segarkanAPI(); kunciHari = k; jadualBina = {}; jalurKunci = ''; } }, 30000);
-addEventListener('online', function () { segarkanAPI(); segarkanManifest(); segarkanSusunan(); });
+addEventListener('online', function () { segarkanAPI(); segarkanManifest(); segarkanSusunan(); segarkanDuka(); });
 function gelung() { try { detik(); } catch (e) { console.error(e); } setTimeout(gelung, 1000 - (Date.now() % 1000) + 5); }
 gelung();
 tinjauSuis();
@@ -968,7 +1105,7 @@ if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWor
 
 // ?ujibunyi : main beep sekali 3 saat selepas dimuat (uji kuat bunyi di dewan), walaupun beep dimatikan
 if (/[?&]ujibunyi\b/.test(location.search)) { muatBeep(); setTimeout(function () { mainBeep('uji'); }, 3000); }
-window.PancaWaktu = { TETAPAN: TETAPAN, jadual: jadual, kini: kini, status: status, semakVersi: semakVersi, versi: VERSI, beepLog: beepLog, mainBeep: mainBeep, video: function () { return Object.keys(blobVideo); }, suis: function () { return { vdo: !!vdoId, uji: suisUji, status: suisS, baru: suisBaru(), dipapar: siaranDipapar, selang: suisSelang }; } };
+window.PancaWaktu = { TETAPAN: TETAPAN, jadual: jadual, kini: kini, status: status, semakVersi: semakVersi, versi: VERSI, beepLog: beepLog, mainBeep: mainBeep, video: function () { return Object.keys(blobVideo); }, duka: function () { return { data: dukaData, slaid: dukaSlaid, putaran: slaidAktif(kini()).map(function (x) { return x.fail; }) }; }, suis: function () { return { vdo: !!vdoId, uji: suisUji, status: suisS, baru: suisBaru(), dipapar: siaranDipapar, selang: suisSelang }; } };
 })();
 </script>
 </body>
