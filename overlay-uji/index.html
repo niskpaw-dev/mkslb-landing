@@ -1110,7 +1110,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
   /* ---------- Ticker terbina (overlay ↔ dock) ----------
      Keadaan: { teks:[…]|null, sorok:bool }. teks null = teks asal di bawah. Tidak luput bila sesi bertukar.
      Kedudukan teks dikira dari jam, jadi semua scene menunjukkan titik yang sama: tukar scene = teks bersambung. */
-  var TIK_ASAL = ['PENSTRIMAN LANGSUNG MASJID KAMPUNG SUNGAI LANG BARU (MKSLB)', 'Silakan LIKE, KOMEN dan SHARE', 'JOM INFAQ KE TABUNG ONLINE MKSLB  »  BANK ISLAM 1207 4010 0317 14'];
+  var TIK_ASAL = ['PENSTRIMAN LANGSUNG MASJID KAMPUNG SUNGAI LANG BARU (MKSLB)', 'Silakan LIKE, KOMEN dan SHARE', 'JOM INFAQ KE TABUNG ONLINE MKSLB   »   BANK ISLAM   »   1207 4010 0317 14'];
   var TIK_AKTIF = MOD === 'siaran' && (P.get('ticker') === '1' || (GAYA === 'mula' && P.get('ticker') !== '0'));
   var TIK_LAJU = Math.min(600, num(P.get('tickerlaju'), 60) || 60), KUNCI_TIK = 'mkslb-ticker', tikAnim = null, tikTunggu = 0, tikNampak = true;
   function bacaTik(){ try { return JSON.parse(localStorage.getItem(KUNCI_TIK)) || {}; } catch(e) { return {}; } }
