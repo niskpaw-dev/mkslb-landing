@@ -1,6 +1,6 @@
 {
  "v": 1,
- "dikemaskini": "2026-12-20T02:41:02.730Z",
+ "dikemaskini": "2026-12-24T04:13:37.865Z",
  "folder": "C:\\mysolatime\\17playlist\\0UMUM",
  "slaid": [
   {
@@ -76,44 +76,20 @@
    "tajuk": "Takwim Disember 2026"
   },
   {
-   "fail": "10-12-mkslb-20261220-1-kuliah-subuh-ust-khair-p89gb1.jpg",
-   "url": "https://masjidkslb.com/tv/10-12-mkslb-20261220-1-kuliah-subuh-ust-khair-p89gb1.jpg",
-   "mula": "2026-12-19",
-   "tamat": "2026-12-20",
-   "tamatJam": "08:00",
-   "tajuk": "Kuliah Subuh — Ust Khair"
-  },
-  {
-   "fail": "10-12-mkslb-20261221-1-kuliah-maghrib-ust-zainal-106v7y.jpg",
-   "url": "https://masjidkslb.com/tv/10-12-mkslb-20261221-1-kuliah-maghrib-ust-zainal-106v7y.jpg",
-   "mula": "2026-12-20",
-   "tamat": "2026-12-21",
-   "tamatJam": "",
-   "tajuk": "Kuliah Maghrib — Ust Zainal"
-  },
-  {
-   "fail": "10-12-mkslb-20261222-1-kuliah-maghrib-ust-hazren-9q5wyf.jpg",
-   "url": "https://masjidkslb.com/tv/10-12-mkslb-20261222-1-kuliah-maghrib-ust-hazren-9q5wyf.jpg",
-   "mula": "2026-12-20",
-   "tamat": "2026-12-22",
-   "tamatJam": "",
-   "tajuk": "Kuliah Maghrib — Ust Hazren"
-  },
-  {
-   "fail": "10-12-mkslb-20261223-1-kuliah-maghrib-ust-hafizin-1v1a9q.jpg",
-   "url": "https://masjidkslb.com/tv/10-12-mkslb-20261223-1-kuliah-maghrib-ust-hafizin-1v1a9q.jpg",
-   "mula": "2026-12-20",
-   "tamat": "2026-12-23",
-   "tamatJam": "",
-   "tajuk": "Kuliah Maghrib — Ust Hafizin"
-  },
-  {
    "fail": "10-12-mkslb-20261224-1-malam-mustajab-doa-imam-bertugas-al0srh.jpg",
    "url": "https://masjidkslb.com/tv/10-12-mkslb-20261224-1-malam-mustajab-doa-imam-bertugas-al0srh.jpg",
    "mula": "2026-12-20",
    "tamat": "2026-12-24",
    "tamatJam": "",
    "tajuk": "Malam Mustajab Doa — Imam Bertugas"
+  },
+  {
+   "fail": "10-12-mkslb-20261225-1-khutbah-dan-solat-jumaat-imam-na-18vb53.jpg",
+   "url": "https://masjidkslb.com/tv/10-12-mkslb-20261225-1-khutbah-dan-solat-jumaat-imam-na-18vb53.jpg",
+   "mula": "2026-12-24",
+   "tamat": "2026-12-25",
+   "tamatJam": "15:00",
+   "tajuk": "Khutbah dan Solat Jumaat — Imam Naudi"
   },
   {
    "fail": "10-12-mkslb-20261225-2-kuliah-maghrib-ust-aiman-m876af.jpg",
@@ -170,14 +146,6 @@
    "tamat": "2026-12-31",
    "tamatJam": "",
    "tajuk": "kutipan zakat 2026"
-  },
-  {
-   "fail": "10-22-mkslb-20261215-1-gotong-royong-11pmkn.jpg",
-   "url": "https://masjidkslb.com/tv/10-22-mkslb-20261215-1-gotong-royong-11pmkn.jpg",
-   "mula": "2026-12-15",
-   "tamat": "2026-12-20",
-   "tamatJam": "09:00",
-   "tajuk": "Gotong-Royong"
   },
   {
    "fail": "10-23-mkslb-20261216-1-briskwalk-1p13uy.jpg",
