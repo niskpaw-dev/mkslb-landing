@@ -1275,21 +1275,37 @@
       '</div><div class="dfoot">Al-Fatihah buat arwah.</div></article>';
     }
 
-    let last='';
+    // Semakan: setiap 5 minit bila berjaya; bila gagal cuba semula 15 s, 30 s, 1 min, 2 min, kemudian 5 minit.
+    // Tab tersembunyi tidak memanggil GAS (jimat kuota); bila dibuka semula, terus semak jika sudah lebih 1 minit.
+    const BIASA=300000, GAGAL=[15000,30000,60000,120000], HAD=20000;
+    let last='', gagal=0, akhir=0, jamT=0, sibuk=false;
     async function muat(){
+      const c=new AbortController(), had=setTimeout(()=>c.abort(),HAD);
       try{
-        const r=await fetch(API+'?t='+Date.now(),{cache:'no-store'});
+        const r=await fetch(API+'?t='+Date.now(),{cache:'no-store',signal:c.signal});
         if(!r.ok) throw new Error('http');
         const j=await r.json();
-        const h=(j&&j.ok&&Array.isArray(j.hebahan))?j.hebahan:[];
+        if(!j||!j.ok||!Array.isArray(j.hebahan)) throw new Error('data');   // ralat GAS bukan bermakna tiada hebahan
+        const h=j.hebahan; gagal=0; akhir=Date.now();
         const html=h.map(kadHTML).join('');
         if(!h.length){ sec.hidden=true; list.innerHTML=''; last=''; return; }
         if(html!==last){ list.innerHTML=html; last=html; }
         sec.hidden=false;
-      }catch(e){ /* senyap: seksyen kekal seperti sebelumnya */ }
+      }catch(e){ gagal++; /* senyap: seksyen kekal seperti sebelumnya */ }
+      finally{ clearTimeout(had); }
     }
-    muat();
-    setInterval(muat, 300000);   // semak semula setiap 5 minit untuk halaman yang dibiar terbuka
+    async function pusing(paksa){
+      clearTimeout(jamT);
+      if(sibuk||(document.hidden&&paksa!==true)) return;
+      sibuk=true; await muat(); sibuk=false;
+      if(!document.hidden) jamT=setTimeout(pusing, gagal?(GAGAL[gagal-1]||BIASA):BIASA);
+    }
+    document.addEventListener('visibilitychange',()=>{
+      clearTimeout(jamT); if(document.hidden) return;
+      const umur=Date.now()-akhir;
+      jamT=setTimeout(pusing, !gagal&&umur<60000?BIASA-umur:0);
+    });
+    pusing(true);   // bacaan pertama sentiasa dibuat
   })();
 
   /* ===== SIARAN LANGSUNG — status dari Worker siaran-langsung-mkslb (KV sahaja, tiada kuota YT) ===== */
