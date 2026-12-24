@@ -194,6 +194,16 @@ body{background:transparent;color:var(--krim);font-family:var(--sans);-webkit-fo
 .op-khutbah .op-sah{font-size:11px;color:rgba(243,236,220,.6);min-height:14px}
 .sembunyi{display:none!important}
 
+/* ============ TICKER TERBINA (&ticker=1; lalai hidup dalam ?gaya=mula). Kedudukan & saiz sama dengan ticker OBS lama: garis y 990–993, jalur hingga 1080 ============ */
+.ticker{position:absolute;left:0;top:990px;width:1920px;height:90px;overflow:hidden;z-index:2;background:var(--hijau);border-top:3px solid var(--emas);transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.ticker.sorok{transform:translateY(100%)}
+.tik-landasan{display:flex;width:max-content;height:87px;will-change:transform;transition:opacity .3s ease}
+.tik-landasan.tukar{opacity:0}
+.tik-set{display:flex;flex:none;align-items:center}
+.tik-mesej{font-family:var(--sans),'Amiri';font-weight:700;font-size:36px;line-height:87px;color:var(--emas);white-space:pre;unicode-bidi:isolate}
+.tik-pisah{flex:none;width:11px;height:11px;margin:0 46px;background:var(--krim);transform:rotate(45deg)}
+.op-lt textarea{width:100%;background:#0B2A1E;border:1px solid rgba(217,185,107,.4);color:var(--krim);font:500 13px/1.4 var(--grot);padding:6px 8px;resize:vertical}
+
 /* ============ GAYA MULA: scene pembuka kuliah (?gaya=mula). Kandungan di atas y=985 supaya tidak bertindih ticker ============ */
 .mu-latar{position:absolute;inset:0;background:radial-gradient(ellipse at 28% 40%,#0F3627 0%,var(--hijau) 70%)}
 .mu-corak{position:absolute;left:1234px;top:125px;width:790px;height:790px;opacity:.26}
@@ -246,6 +256,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
 <body>
 
 <div id="kanvas" aria-hidden="true">
+  <div class="ticker sorok" id="el-ticker"><div class="tik-landasan" id="tik-landasan"></div></div>
   <div class="lt" id="el-lt" aria-hidden="true"><div class="lt-bar"></div><div class="lt-isi"><div class="lt-atas" id="lt-atas"></div><div class="lt-bawah" id="lt-bawah"></div></div></div>
   <div class="identiti" id="el-logo">
     <div class="lencana"><img src="/overlay/logo.png" alt=""></div>
@@ -391,6 +402,16 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
       </div>
       <button type="button" class="op-sorok" id="lt-sorok">Sorok lower third</button>
       <div class="op-nota" id="lt-sah"></div>
+    </div>
+  </details>
+  <details class="op-lt" id="op-tik">
+    <summary id="op-tik-ringkas">Ticker</summary>
+    <div class="op-isi">
+      <label for="tik-teks">Satu baris satu mesej</label>
+      <textarea id="tik-teks" rows="5" autocomplete="off" spellcheck="false"></textarea>
+      <div class="op-dua"><button type="button" class="utama" id="tik-papar">Papar</button><button type="button" id="tik-sorok">Sorok</button></div>
+      <button type="button" id="tik-asal">Guna teks asal</button>
+      <div class="op-nota" id="tik-sah"></div>
     </div>
   </details>
   <details class="op-khutbah" id="op-khutbah">
@@ -1085,6 +1106,67 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     var cuba = 0, tunggu = setInterval(function(){ cuba++; if (TK || cuba > 20) { clearInterval(tunggu); if (!manualSah(st.slot.penceramah, kini())) isiPenceramah(); } }, 500);
   }
   if (MOD === 'operator') sediaDockLT();
+
+  /* ---------- Ticker terbina (overlay ↔ dock) ----------
+     Keadaan: { teks:[…]|null, sorok:bool }. teks null = teks asal di bawah. Tidak luput bila sesi bertukar.
+     Kedudukan teks dikira dari jam, jadi semua scene menunjukkan titik yang sama: tukar scene = teks bersambung. */
+  var TIK_ASAL = ['PENSTRIMAN LANGSUNG MKSLB', 'Silakan LIKE, KOMEN dan SHARE', 'JOM INFAQ KE TABUNG ONLINE MKSLB  »  BANK ISLAM 1207 4010 0317 14'];
+  var TIK_AKTIF = MOD === 'siaran' && (P.get('ticker') === '1' || (GAYA === 'mula' && P.get('ticker') !== '0'));
+  var TIK_LAJU = Math.min(600, num(P.get('tickerlaju'), 60) || 60), KUNCI_TIK = 'mkslb-ticker', tikAnim = null, tikTunggu = 0, tikNampak = true;
+  function bacaTik(){ try { return JSON.parse(localStorage.getItem(KUNCI_TIK)) || {}; } catch(e) { return {}; } }
+  function kemasTik(a){ return [].concat(a || []).map(function(x){ return String(x).trim(); }).filter(Boolean); }
+  function teksTik(d){ var a = kemasTik(d.teks); return a.length ? a : TIK_ASAL; }
+  var tikState = bacaTik();
+  function selarasTik(){ if (!tikAnim) return; var d = tikAnim.effect.getTiming().duration; tikAnim.currentTime = Date.now() % d; }
+  function gerakTik(){ if (!tikAnim) return; if (tikNampak && !tikState.sorok) { tikAnim.play(); selarasTik(); } else tikAnim.pause(); }   /* scene tidak dipapar = henti, jimat GPU */
+  function binaTik(senarai){
+    var ls = $('tik-landasan'); if (tikAnim) { tikAnim.cancel(); tikAnim = null; } ls.textContent = '';
+    var set = document.createElement('div'); set.className = 'tik-set';
+    senarai.forEach(function(m){
+      var x = document.createElement('span'); x.className = 'tik-mesej'; x.dir = 'auto'; x.textContent = m; set.appendChild(x);
+      var q = document.createElement('i'); q.className = 'tik-pisah'; set.appendChild(q);
+    });
+    ls.appendChild(set);
+    var w = set.offsetWidth; if (!w) return;
+    for (var i = Math.ceil(1920 / w); i > 0; i--) ls.appendChild(set.cloneNode(true));   /* jalur sentiasa penuh; gelung tepat satu set */
+    tikAnim = ls.animate([{ transform:'translate3d(0,0,0)' }, { transform:'translate3d(' + -w + 'px,0,0)' }], { duration: Math.round(w / TIK_LAJU * 1000), iterations: Infinity });
+    gerakTik();
+  }
+  function lukisTik(segera){
+    var senarai = teksTik(tikState), sig = JSON.stringify(senarai), ls = $('tik-landasan');
+    $('el-ticker').classList.toggle('sorok', !!tikState.sorok); gerakTik();
+    if (sig === ls.getAttribute('data-sig')) return;
+    ls.setAttribute('data-sig', sig); clearTimeout(tikTunggu);
+    if (segera) { binaTik(senarai); return; }
+    ls.classList.add('tukar'); tikTunggu = setTimeout(function(){ binaTik(senarai); ls.classList.remove('tukar'); }, 320);
+  }
+  if (TIK_AKTIF) {
+    var mulaTik = function(){
+      lukisTik(true);
+      if (kanal) kanal.addEventListener('message', function(e){ if (e.data && e.data.jenis === 'ticker') { tikState = e.data.data || {}; lukisTik(); } });
+      addEventListener('storage', function(e){ if (e.key === KUNCI_TIK) { tikState = bacaTik(); lukisTik(); } });
+      addEventListener('obsSourceVisibleChanged', function(e){ if (e.detail && typeof e.detail.visible === 'boolean') { tikNampak = e.detail.visible; gerakTik(); } });
+      setInterval(function(){ if (!tikAnim || !tikNampak || tikState.sorok) return; var d = tikAnim.effect.getTiming().duration, z = Math.abs(tikAnim.currentTime % d - Date.now() % d); if (Math.min(z, d - z) > 1500) selarasTik(); }, 30000);   /* jam PC dibetulkan */
+    };
+    Promise.all(['700 36px "Plus Jakarta Sans"', '700 36px "Amiri"'].map(function(f){ return document.fonts.load(f, 'Aا'); })).then(mulaTik, mulaTik);   /* lebar teks betul selepas fon siap */
+  } else $('el-ticker').remove();
+  function sediaDockTik(){
+    var det = $('op-tik'), st = bacaTik(), kotak = $('tik-teks'), pilih = null;
+    try { pilih = localStorage.getItem('mkslb-dock-ticker'); } catch(e) {}
+    det.open = pilih === 'buka';
+    det.addEventListener('toggle', function(){ try { localStorage.setItem('mkslb-dock-ticker', det.open ? 'buka' : 'tutup'); } catch(e) {} });
+    function segar(){ kotak.value = teksTik(st).join('\n'); $('op-tik-ringkas').textContent = 'Ticker · ' + (st.sorok ? 'disorok' : 'dipapar'); $('tik-sorok').classList.toggle('aktif', !!st.sorok); }
+    function hantar(m){
+      try { localStorage.setItem(KUNCI_TIK, JSON.stringify(st)); } catch(e) {}
+      if (kanal) kanal.postMessage({ jenis:'ticker', data:st });
+      segar(); $('tik-sah').textContent = m + ' · ' + new Date().toLocaleTimeString('ms-MY', { hour:'2-digit', minute:'2-digit' });
+    }
+    $('tik-papar').onclick = function(){ var a = kemasTik(kotak.value.split('\n')); st = { teks:a.length && a.join('\n') !== TIK_ASAL.join('\n') ? a : null, sorok:false }; hantar(a.length ? 'Dipapar' : 'Kotak kosong, teks asal dipapar'); };
+    $('tik-sorok').onclick = function(){ st = { teks:st.teks || null, sorok:true }; hantar('Disorok. Tekan Papar untuk tunjuk semula'); };
+    $('tik-asal').onclick = function(){ st = { teks:null, sorok:!!st.sorok }; hantar('Kembali ke teks asal'); };
+    segar();
+  }
+  if (MOD === 'operator') sediaDockTik();
 
   /* ---------- Dock: segar semula bila sesi, hari atau data Takwim berubah ---------- */
   var sesiDock = null, hariDock = null;
