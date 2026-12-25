@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="overlay-versi" content="20261223.2">
+<meta name="overlay-versi" content="20261225.1">
 <title>Overlay Siaran MKSLB</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -142,6 +142,19 @@ body{background:transparent;color:var(--krim);font-family:var(--sans);-webkit-fo
 .lt-bawah{font-family:var(--sans);font-weight:600;font-size:40px;line-height:1.1;color:var(--emas);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lt-bawah:empty{display:none}
 /* dock: kawalan lower third */
+.op-mula{border:1px solid rgba(217,185,107,.35);padding:10px;display:grid;gap:8px}
+.op-mula.sorok{display:none}
+.op-mula .op-mt{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--emas)}
+.op-mula .op-jadual{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.op-mula .op-jadual div{background:#0B2A1E;padding:7px 6px;text-align:center;font-size:11px;color:rgba(243,236,220,.75)}
+.op-mula .op-jadual b{display:block;font:700 17px var(--mono);color:var(--krim);margin-bottom:2px}
+.op-mula .op-jadual .kini{outline:1px solid var(--emas)}
+.op-mula .op-jadual .kini b{color:var(--emas)}
+.op-mula .op-arah{font-size:13px;font-weight:600;line-height:1.35;color:var(--krim)}
+.op-mula .op-dua{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.op-mula button{background:#0B2A1E;color:var(--krim);border:1px solid rgba(217,185,107,.4);font:600 12.5px var(--grot);padding:7px 4px;cursor:pointer}
+.op-mula button.aktif{background:var(--emas);color:var(--hijau);border-color:var(--emas)}
+.op-mula .op-nota{font-size:11px;line-height:1.35;color:rgba(243,236,220,.7)}
 .op-lt{border:1px solid rgba(217,185,107,.35);padding:0 10px}
 .op-lt summary{cursor:pointer;list-style:none;padding:9px 0;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--emas)}
 .op-lt summary::-webkit-details-marker{display:none}
@@ -180,6 +193,38 @@ body{background:transparent;color:var(--krim);font-family:var(--sans);-webkit-fo
 .op-khutbah .op-sah{font-size:11px;color:rgba(243,236,220,.6);min-height:14px}
 .sembunyi{display:none!important}
 
+/* ============ TICKER TERBINA (&ticker=1; lalai hidup dalam ?gaya=mula). Kedudukan & saiz sama dengan ticker OBS lama: garis y 990–993, jalur hingga 1080 ============ */
+.ticker{position:absolute;left:0;top:990px;width:1920px;height:90px;overflow:hidden;z-index:2;background:var(--hijau);border-top:3px solid var(--emas);transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.ticker.sorok{transform:translateY(100%)}
+.tik-landasan{display:flex;width:max-content;height:87px;will-change:transform;transition:opacity .3s ease}
+.tik-landasan.tukar{opacity:0}
+.tik-set{display:flex;flex:none;align-items:center}
+.tik-mesej{font-family:var(--sans),'Amiri';font-weight:700;font-size:36px;line-height:87px;color:var(--emas);white-space:pre;unicode-bidi:isolate}
+.tik-pisah{flex:none;width:11px;height:11px;margin:0 46px;background:var(--krim);transform:rotate(45deg)}
+.op-lt textarea{width:100%;background:#0B2A1E;border:1px solid rgba(217,185,107,.4);color:var(--krim);font:500 13px/1.4 var(--grot);padding:6px 8px;resize:vertical}
+
+/* ============ GAYA MULA: scene pembuka kuliah (?gaya=mula). Kandungan di atas y=985 supaya tidak bertindih ticker ============ */
+.mu-latar{position:absolute;inset:0;background:radial-gradient(ellipse at 28% 40%,#0F3627 0%,var(--hijau) 70%)}
+.mu-corak{position:absolute;left:1234px;top:125px;width:790px;height:790px;opacity:.26}
+.mu-kiri{position:absolute;left:56px;top:226px;width:1090px;height:684px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.mu-jenis{font-size:34px;font-weight:700;line-height:1.2;color:var(--emas);margin-bottom:24px}
+.mu-tajuk{font-family:var(--serif);font-weight:700;font-size:168px;line-height:.92;letter-spacing:-.022em;color:var(--krim);text-wrap:balance;margin-left:-.03em}
+.mu-sub{font-family:var(--serif);font-weight:600;font-size:76px;line-height:1.02;color:var(--krim);margin-top:24px;text-wrap:balance}
+.mu-nama{margin-top:52px;padding-left:28px;border-left:6px solid var(--emas);font-size:45px;font-weight:700;line-height:1.24;color:var(--krim);max-width:1090px}
+.mu-nama span{display:inline-block;white-space:pre}
+.mu-kad{position:absolute;right:56px;top:50%;transform:translateY(-50%);margin-top:-20px;width:470px;background:rgba(4,20,14,.92);
+  border:1px solid rgba(217,185,107,.6);border-top:5px solid var(--emas);padding:32px 38px 30px}
+.mu-label{font-size:29px;font-weight:600;line-height:1.2;color:var(--emas)}
+.mu-kira{height:190px;display:flex;align-items:center;font-family:var(--serif);font-weight:700;color:var(--krim);font-size:186px;line-height:.8;letter-spacing:-.02em;white-space:nowrap}
+.mu-kira.teks{font-size:88px;line-height:.95;letter-spacing:-.01em;white-space:normal}
+.mu-baris{display:flex;justify-content:space-between;gap:16px;font-size:30px;font-weight:600;line-height:1.55;color:var(--krim)}
+.mu-senarai{border-top:1px solid rgba(217,185,107,.45);padding-top:18px}
+.mu-baris span:last-child{color:var(--emas);white-space:nowrap}
+.mu-kaki{position:absolute;left:56px;right:56px;top:918px;border-top:1px solid rgba(217,185,107,.45);padding-top:16px;
+  display:flex;justify-content:space-between;font-size:29px;font-weight:600;line-height:1.3}
+.mu-kaki span:last-child{color:var(--emas)}
+.gaya-mula .plat-nama{background:rgba(4,20,14,.6)}
+
 /* ============ MOD OPERATOR (dock) ============ */
 #operator{display:none}
 .mod-operator body,.mod-operator{background:var(--hijau)}
@@ -210,6 +255,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
 <body>
 
 <div id="kanvas" aria-hidden="true">
+  <div class="ticker sorok" id="el-ticker"><div class="tik-landasan" id="tik-landasan"></div></div>
   <div class="lt" id="el-lt" aria-hidden="true"><div class="lt-bar"></div><div class="lt-isi"><div class="lt-atas" id="lt-atas"></div><div class="lt-bawah" id="lt-bawah"></div></div></div>
   <div class="identiti" id="el-logo">
     <div class="lencana"><img src="/overlay/logo.png" alt=""></div>
@@ -284,6 +330,27 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
   <div class="pp-sisip sembunyi" id="pp-sisip"><div class="kh-lubang" id="lubang-sisip" style="visibility:hidden"></div></div>
 </template>
 
+<template id="tpl-mula">
+  <div class="mu-latar"></div>
+  <svg class="mu-corak" id="mu-corak" viewBox="-100 -100 200 200" fill="none" stroke="#D9B96B" stroke-width=".35" aria-hidden="true"></svg>
+  <div class="mu-kiri" id="mu-kiri">
+    <div class="mu-jenis" id="mu-jenis"></div>
+    <div class="mu-tajuk" id="mu-tajuk"></div>
+    <div class="mu-sub" id="mu-sub"></div>
+    <div class="mu-nama" id="mu-nama"></div>
+  </div>
+  <div class="mu-kad" id="el-jam">
+    <div class="mu-label" id="mu-label"></div>
+    <div class="mu-kira nombor" id="mu-kira"></div>
+    <div class="mu-senarai">
+    <div class="mu-baris" id="mu-b-mula"><span>Kuliah mula</span><span class="nombor" id="mu-mula"></span></div>
+    <div class="mu-baris"><span>Sekarang</span><span class="nombor" id="mu-kini"></span></div>
+    <div class="mu-baris" id="mu-b-next"><span id="mu-next-nama"></span><span class="nombor" id="mu-next"></span></div>
+    </div>
+  </div>
+  <div class="mu-kaki"><span id="mu-tarikh"></span><span id="mu-hijri"></span></div>
+</template>
+
 <main id="operator">
   <div class="op-kepala">
     <span class="op-label" id="op-label">Waktu seterusnya</span>
@@ -296,6 +363,18 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     <div class="op-arahan" id="op-arahan"></div>
   </div>
   <div class="op-senarai" id="op-senarai"></div>
+  <section class="op-mula sorok" id="op-mula">
+    <div class="op-mt">Scene pembuka</div>
+    <div class="op-jadual">
+      <div id="om-siaran"><b></b>Mula siaran</div>
+      <div id="om-kamera"><b></b>Kamera</div>
+      <div id="om-rasmi"><b></b>Kuliah</div>
+    </div>
+    <div class="op-arah" id="om-arah"></div>
+    <div class="op-dua"><button type="button" id="om-tahan">Tahan</button><button type="button" id="om-tambah">+5 minit</button></div>
+    <button type="button" id="om-asal">↺ Ikut jadual asal</button>
+    <div class="op-nota" id="om-nota"></div>
+  </section>
   <details class="op-lt" id="op-lt">
     <summary id="op-lt-ringkas">Lower third</summary>
     <div class="op-isi">
@@ -324,6 +403,16 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
       <div class="op-nota" id="lt-sah"></div>
     </div>
   </details>
+  <details class="op-lt" id="op-tik">
+    <summary id="op-tik-ringkas">Ticker</summary>
+    <div class="op-isi">
+      <label for="tik-teks">Satu baris satu mesej</label>
+      <textarea id="tik-teks" rows="5" autocomplete="off" spellcheck="false"></textarea>
+      <div class="op-dua"><button type="button" class="utama" id="tik-papar">Papar</button><button type="button" id="tik-sorok">Sorok</button></div>
+      <button type="button" id="tik-asal">Guna teks asal</button>
+      <div class="op-nota" id="tik-sah"></div>
+    </div>
+  </details>
   <details class="op-khutbah" id="op-khutbah">
     <summary id="op-khutbah-ringkas">Khutbah Jumaat</summary>
     <div class="op-isi">
@@ -347,7 +436,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
   var P = new URLSearchParams(location.search);
   var MOD = P.get('mod') === 'operator' ? 'operator' : 'siaran';
   document.documentElement.className = 'mod-' + MOD;
-  var GAYA = ({ melebar:'melebar', khutbah:'khutbah', paparan:'paparan' })[P.get('gaya')] || 'menegak';   /* lalai: lajur memanjang */
+  var GAYA = ({ melebar:'melebar', khutbah:'khutbah', paparan:'paparan', mula:'mula' })[P.get('gaya')] || 'menegak';   /* lalai: lajur memanjang */
   document.documentElement.classList.add('gaya-' + GAYA);
   var kanvasEl = document.getElementById('kanvas');
   kanvasEl.insertBefore(document.getElementById('tpl-' + GAYA).content.cloneNode(true), kanvasEl.firstChild);
@@ -388,7 +477,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
   (P.get('sembunyi') || '').split(',').forEach(function(k){
     var el = document.getElementById('el-' + k.trim()); if (el) el.classList.add('sembunyi');
   });
-  if (GAYA === 'khutbah' || GAYA === 'paparan') QR_MOD = '0';   /* tiada QR semasa khutbah / solat */
+  if (GAYA === 'khutbah' || GAYA === 'paparan' || GAYA === 'mula') QR_MOD = '0';   /* tiada QR semasa khutbah / solat */
   else {
     if (QR_MOD === '0') document.getElementById('el-qr').classList.add('sembunyi');
     if (document.getElementById('el-qr').classList.contains('sembunyi')) QR_MOD = '0';
@@ -570,7 +659,8 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     }
   }
   function lukisSiaran(t, b, k){
-    if (GAYA === 'khutbah' || GAYA === 'paparan') lukisKhutbah(t, b);
+    if (GAYA === 'mula') lukisMula(t, b, k);
+    else if (GAYA === 'khutbah' || GAYA === 'paparan') lukisKhutbah(t, b);
     else if (GAYA === 'melebar') lukisMelebar(t, b, k); else lukisMenegak(t, b, k);
   }
 
@@ -681,7 +771,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
   if (MOD === 'operator') sediaDockKhutbah();
 
   /* ---------- Lower third MKSLB ---------- */
-  var LT_AKTIF = P.get('lt') === '1' && MOD === 'siaran' && GAYA !== 'khutbah';
+  var LT_AKTIF = P.get('lt') === '1' && MOD === 'siaran' && GAYA !== 'khutbah' && GAYA !== 'mula';
   /* Nama penuh penceramah ikut kunci ustaz Takwim. Tambah di sini bila ada nama baharu. */
   /* Kunci = kunci ustaz Takwim ATAU nama ringkas (huruf kecil) untuk penceramah jemputan */
   var NAMA_PENUH = {   /* senarai Adib 4 Dis 2026 */
@@ -793,6 +883,153 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     addEventListener('storage', function(e){ if (e.key === KUNCI_LT) ltState = bacaLT(); });
   } else { var lte = document.getElementById('el-lt'); if (lte) lte.remove(); }
 
+  /* ---------- Scene pembuka kuliah (?gaya=mula): isi dan kiraan detik dari Takwim, tiada butang ---------- */
+  var NAMA_JENIS = { subuh:'Kuliah Subuh', maghrib:'Kuliah Maghrib', halaqah:'Halaqah', dhuha:'Kuliah Dhuha Muslimat', perdana:'Kuliah Perdana' };
+  var muSig = null, muTeks = {};
+  function tulis(id, x){ if (muTeks[id] !== x) { muTeks[id] = x; $(id).textContent = x; } }
+  function tajukKemas(x){   /* HURUF BESAR PENUH → Huruf Awal Besar; ejaan campuran tidak disentuh */
+    x = String(x || '').trim();
+    if (!x || x !== x.toUpperCase()) return x;
+    return x.toLowerCase().split(' ').map(function(w, i){
+      return i && /^(dan|di|ke|dari|yang|atau|untuk|bin|binti)$/.test(w) ? w : w.replace(/^(["'(]*)(.)/, function(_, a, c){ return a + c.toUpperCase(); }).replace(/-(.)/g, function(_, c){ return '-' + c.toUpperCase(); });
+    }).join(' ');
+  }
+  /* Jam rasmi kuliah = jam pada poster & Telegram (state.jam Takwim); tiada data → waktu solat + 45/40 minit dibundar naik 5 minit, formula yang sama */
+  function jamMulaKuliah(t, jenis){
+    var b = bahagian(t), pagi = jenis === 'subuh', x = jenis === 'dhuha' ? '9.00 PAGI' : (((TK || {}).jam || {})[(+b.year) + '-' + (+b.month) + '-' + (+b.day)] || {})[pagi ? 's' : 'm'];
+    var r = /^(\d{1,2})[.:](\d{2})\s*(\S+)/.exec(x || '');
+    if (r) { var h = +r[1] % 12; if (!/PAGI/i.test(r[3])) h += 12; return new Date(b.kunci + 'T' + String(h).padStart(2,'0') + ':' + r[2] + ':00+08:00'); }
+    var w = data && data.senarai.filter(function(q){ return !q.esok && q.key === (pagi ? 'subuh' : 'maghrib'); })[0];
+    if (!w) return null;
+    return new Date(Math.ceil((+w.masa + (pagi ? 45 : 40) * 60000) / 300000) * 300000);
+  }
+  /* ---------- Jadual siaran kuliah ---------- */
+  var KUNCI_MULA = 'mkslb-mula', KAMERA_AWAL = num(P.get('awal'), 10);          /* kamera ambil alih N minit sebelum jam rasmi */
+  var IQAMAH = { subuh:12, maghrib:10 }, SOLAT_TV = 15;                         /* sama dengan PancaWaktu: IQAMAH_MINIT + SOLAT_MINIT */
+  function bacaMula(){ try { return JSON.parse(localStorage.getItem(KUNCI_MULA)) || {}; } catch(e) { return {}; } }
+  var mulaState = bacaMula();
+  function jenisSesi(t, b, pt){ return pt ? pt.jenis : manualSah((ltState.slot || {}).penceramah, t) ? (b.h < 12 ? 'subuh' : b.h >= 17 ? 'maghrib' : '') : ''; }
+  function jadualKuliah(t, jenis){   /* {siaran, kamera, rasmi, tahan} atau null */
+    var r = jenis ? jamMulaKuliah(t, jenis) : null; if (!r) return null;
+    var st = mulaState.sesi === sesiKini(t) ? mulaState : {}, kam = new Date(+r - KAMERA_AWAL * 60000);
+    var w = data && jenis !== 'dhuha' && data.senarai.filter(function(q){ return !q.esok && q.key === (jenis === 'subuh' ? 'subuh' : 'maghrib'); })[0];
+    var sr = w ? new Date(+w.masa + (IQAMAH[w.key] + SOLAT_TV + 1) * 60000) : new Date(+kam - 6 * 60000);   /* 1 minit selepas skrin solat TV habis */
+    return { siaran:sr, kamera:st.kamera ? new Date(st.kamera) : kam, rasmi:r, tahan:!!st.tahan, ubah:!!st.tahan || (!!st.kamera && st.kamera !== +kam) };
+  }
+  function muatkanTajuk(){   /* satu baris jika muat pada 136px ke atas; jika tidak, dua baris sebesar mungkin (tiga pada saiz terkecil) */
+    var kiri = $('mu-kiri'), h = $('mu-tajuk'), S = [[168,1],[152,1],[136,1],[168,2],[152,2],[136,2],[122,2],[108,2],[96,2],[84,3]];
+    for (var i = 0; i < S.length; i++) {
+      h.style.fontSize = S[i][0] + 'px';
+      var jum = [].reduce.call(kiri.children, function(a, e){ var c = getComputedStyle(e); return c.display === 'none' ? a : a + e.offsetHeight + parseFloat(c.marginTop) + parseFloat(c.marginBottom); }, 0);
+      if (h.offsetHeight <= S[i][0] * .92 * S[i][1] + 4 && h.scrollWidth <= h.clientWidth + 1 && jum <= kiri.clientHeight) break;
+    }
+  }
+  function lukisMula(t, b, k){
+    var s = (ltState.slot || {}).penceramah, pt = programTakwim(t);
+    var jenis = jenisSesi(t, b, pt);
+    var isi = manualSah(s, t) ? { nama:s.nama, tajuk:s.tajuk || (pt ? pt.tajuk : '') } : pt;
+    var label = NAMA_JENIS[jenis] || '', masa = b.h < 12 ? 'pagi ini' : b.h < 17 ? 'petang ini' : 'malam ini';
+    var tj = isi ? (tajukKemas(isi.tajuk) || label || 'Selamat Datang') : 'Selamat Datang';
+    var ph = /^(.+?)\s*[:|]\s*(.+)$/.exec(tj), besar = ph ? ph[1] : tj, kecil = ph ? ph[2] : '';
+    var kepala = !isi ? '' : (label && besar.toLowerCase().indexOf(label.toLowerCase()) !== 0) ? label + ' ' + masa : masa.charAt(0).toUpperCase() + masa.slice(1);
+    var sig = [kepala, besar, kecil, isi ? isi.nama : ''].join('|');
+    if (sig !== muSig) {
+      muSig = sig;
+      [['mu-jenis', kepala], ['mu-tajuk', besar], ['mu-sub', kecil], ['mu-nama', isi ? isi.nama : '']].forEach(function(x){ $(x[0]).textContent = x[1]; $(x[0]).style.display = x[1] ? '' : 'none'; });
+      var nm = $('mu-nama'), pc = nm.textContent.split(/ (?=binti? )/); nm.textContent = '';   /* baris pecah sebelum bin/binti, bukan di tengah nama */
+      pc.forEach(function(x, i){ var sp = document.createElement('span'); sp.textContent = x + (i < pc.length - 1 ? ' ' : ''); nm.appendChild(sp); });
+      muatkanTajuk();
+    }
+    var jd = isi ? jadualKuliah(t, jenis) : null, mula = jd && jd.rasmi, baki = jd ? Math.ceil((jd.kamera - t) / 1000) : 0, teks = false;
+    if (mula && baki > 3599) { tulis('mu-label', 'Kuliah bermula ' + tempoh(bahagian(mula).h).toLowerCase() + ' ini'); tulis('mu-kira', jam12(mula)); }
+    else if (mula && baki > 0) { tulis('mu-label', 'Siaran bermula dalam'); tulis('mu-kira', String(Math.floor(baki / 60)).padStart(2,'0') + ':' + String(baki % 60).padStart(2,'0')); }
+    else { teks = true; tulis('mu-label', 'Siaran bermula'); tulis('mu-kira', 'Sebentar lagi'); }
+    $('mu-kira').classList.toggle('teks', teks);
+    $('mu-b-mula').style.display = mula && baki <= 3599 ? '' : 'none'; if (mula) tulis('mu-mula', jamPenuh(mula));
+    tulis('mu-kini', jamPenuh(t));
+    var n = k && k.next; $('mu-b-next').style.display = n ? '' : 'none';
+    if (n) { tulis('mu-next-nama', n.nama); tulis('mu-next', jamPenuh(n.masa)); }
+    tulis('mu-tarikh', HARI[new Date(b.kunci + 'T12:00:00+08:00').getUTCDay()] + ', ' + (+b.day) + ' ' + BULAN[+b.month - 1] + ' ' + b.year);
+    if (data) { try { var hj = data.W.hijriNow(data.hari, t); tulis('mu-hijri', (hj && hj.formatted) || ''); } catch(e) {} }
+    autoTukar(t, jd);
+  }
+
+  /* ---------- Auto tukar scene: pembuka → kamera bila kiraan habis ----------
+     Perlu Page permissions "Advanced access to OBS" pada Browser Source scene pembuka SAHAJA.
+     Hanya bertindak jika scene semasa ialah scene pembuka, sekali bagi setiap sasaran, dalam 60 saat selepas kiraan habis. */
+  var DARI = (P.get('dari') || 'SCENE PEMBUKA').trim(), KE = (P.get('ke') || 'MAIN VIEW KULIAH').trim();
+  var auSiap = '', auCuba = 0, auNanti = 0, auLapor = 0, auStatus = 'tiada-obs';
+  function samaNama(a, b){ return String(a || '').trim().toLowerCase() === b.toLowerCase(); }
+  function semakObs(cb){   /* cb(ralat, namaSceneKe, sedangPembuka) */
+    var O = window.obsstudio; if (!O || !O.getControlLevel) return cb('tiada-obs');
+    try {
+      O.getControlLevel(function(n){
+        if (!(n >= 4)) return cb('tiada-izin');
+        O.getScenes(function(ls){
+          var ke = (ls || []).filter(function(x){ return samaNama(x, KE); })[0];
+          if (!ke) return cb('tiada-kamera');
+          if (!(ls || []).some(function(x){ return samaNama(x, DARI); })) return cb('tiada-pembuka');
+          O.getCurrentScene(function(sc){ cb(null, ke, samaNama(sc && sc.name, DARI)); });
+        });
+      });
+    } catch(e) { cb('ralat'); }
+  }
+  function autoTukar(t, jd){
+    if (Date.now() - auLapor > 10000) {   /* lapor kesediaan kepada dock */
+      auLapor = Date.now();
+      semakObs(function(r){ auStatus = r || 'sedia'; });
+      if (kanal) kanal.postMessage({ jenis:'mula-status', status:auStatus });
+    }
+    if (!jd || jd.tahan) return;
+    var lewat = t - jd.kamera, id = String(+jd.kamera);
+    if (lewat < 0 || lewat > 60000 || auSiap === id || Date.now() < auNanti) return;
+    if (auCuba >= 5) { auSiap = id; auCuba = 0; return; }
+    auNanti = Date.now() + 3000; auCuba++;
+    semakObs(function(r, ke, pembuka){
+      if (r) return;
+      if (!pembuka) { auSiap = id; auCuba = 0; return; }          /* operator dah tukar sendiri, atau pertukaran tadi berjaya */
+      if (mulaState.sesi === sesiKini(kini()) && mulaState.tahan) return;
+      window.obsstudio.setCurrentScene(ke);
+    });
+  }
+  if (GAYA === 'mula' && MOD === 'siaran') {
+    muatTakwim();
+    $('mu-corak').innerHTML = [96, 85].map(function(R){ var q = R / Math.SQRT2; return (R === 96 ? [0, 22.5, 45, 67.5] : [22.5, 45, 67.5]).map(function(a){ return '<rect x="' + (-q) + '" y="' + (-q) + '" width="' + 2 * q + '" height="' + 2 * q + '" transform="rotate(' + a + ')"/>'; }).join(''); }).join('') + '<circle r="96"/><circle r="99"/>';
+    if (kanal) kanal.addEventListener('message', function(e){ if (e.data && e.data.jenis === 'lt') ltState = e.data.data || {}; if (e.data && e.data.jenis === 'mula') mulaState = e.data.data || {}; });
+    addEventListener('storage', function(e){ if (e.key === KUNCI_LT) ltState = bacaLT(); if (e.key === KUNCI_MULA) mulaState = bacaMula(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ muSig = null; });   /* ukur semula bila fon siap */
+  }
+
+  /* ---------- Dock operator: scene pembuka ---------- */
+  var omStatus = '', omPada = 0;
+  function sediaDockMula(){
+    if (kanal) kanal.addEventListener('message', function(e){ if (e.data && e.data.jenis === 'mula-status') { omStatus = e.data.status; omPada = Date.now(); } });
+    function simpan(){ mulaState.sesi = sesiKini(kini()); try { localStorage.setItem(KUNCI_MULA, JSON.stringify(mulaState)); } catch(e) {} if (kanal) kanal.postMessage({ jenis:'mula', data:mulaState }); lukisDockMula(kini(), bahagian(kini())); }
+    function jd(){ var t = kini(); return jadualKuliah(t, jenisSesi(t, bahagian(t), programTakwim(t))); }
+    $('om-tahan').onclick = function(){ var j = jd(); if (!j) return; mulaState = { kamera:j.tahan && j.kamera < kini() ? +kini() + 5000 : +j.kamera, tahan:!j.tahan }; simpan(); };   /* sambung selepas masa habis = kamera terus */
+    $('om-tambah').onclick = function(){ var j = jd(); if (!j) return; mulaState = { kamera:Math.max(+j.kamera, +kini()) + 300000, tahan:false }; simpan(); };   /* +5 minit juga menghidupkan semula auto */
+    $('om-asal').onclick = function(){ mulaState = {}; simpan(); };
+  }
+  function lukisDockMula(t, b){
+    var asal = $('om-asal');
+    var j = jadualKuliah(t, jenisSesi(t, b, programTakwim(t))), el = $('op-mula');
+    el.classList.toggle('sorok', !j || t - j.rasmi > 1800000);
+    if (!j) return;
+    function jam(id, d, kini){ $(id).firstChild.textContent = jam12(d); $(id).classList.toggle('kini', kini); }
+    var ps = t < j.siaran ? 0 : t < j.kamera ? 1 : 2, bs = Math.ceil(((ps ? j.kamera : j.siaran) - t) / 1000);
+    var kira = bs > 3599 ? '' : String(Math.floor(bs / 60)).padStart(2,'0') + ':' + String(bs % 60).padStart(2,'0');
+    jam('om-siaran', j.siaran, ps === 0); jam('om-kamera', j.kamera, ps === 1); jam('om-rasmi', j.rasmi, ps === 2);
+    $('om-arah').textContent = ps === 0 ? (kira ? 'Mula siaran dalam ' + kira : 'Belum masa')
+      : j.tahan ? 'Ditahan: tukar scene sendiri, atau tekan +5 minit'
+      : ps === 1 ? 'Buka scene pembuka dan mula siaran. Kamera dalam ' + kira : 'Kamera sepatutnya di siaran';
+    $('om-tahan').textContent = j.tahan ? 'Sambung auto' : 'Tahan'; $('om-tahan').classList.toggle('aktif', j.tahan);
+    asal.style.display = j.ubah ? '' : 'none';
+    var ST = { sedia:'Auto tukar scene sedia', 'tiada-izin':'Auto belum aktif: Page permissions source pembuka perlu Advanced access to OBS', 'tiada-kamera':'Auto belum aktif: scene ' + KE + ' tiada dalam OBS',
+      'tiada-pembuka':'Auto belum aktif: namakan scene itu ' + DARI, 'tiada-obs':'Auto belum aktif: scene pembuka dibuka di luar OBS' };
+    $('om-nota').textContent = Date.now() - omPada < 25000 ? (ST[omStatus] || 'Auto belum aktif') : 'Scene pembuka belum dikesan dalam OBS';
+  }
+  if (MOD === 'operator') sediaDockMula();
+
   /* ---------- Dock operator: kawalan lower third ---------- */
   function sediaDockLT(){
     muatTakwim();
@@ -869,6 +1106,67 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
   }
   if (MOD === 'operator') sediaDockLT();
 
+  /* ---------- Ticker terbina (overlay ↔ dock) ----------
+     Keadaan: { teks:[…]|null, sorok:bool }. teks null = teks asal di bawah. Tidak luput bila sesi bertukar.
+     Kedudukan teks dikira dari jam, jadi semua scene menunjukkan titik yang sama: tukar scene = teks bersambung. */
+  var TIK_ASAL = ['PENSTRIMAN LANGSUNG MASJID KAMPUNG SUNGAI LANG BARU (MKSLB)', 'Silakan LIKE, KOMEN dan SHARE', 'JOM INFAQ KE TABUNG ONLINE MKSLB   »   BANK ISLAM   »   1207 4010 0317 14'];
+  var TIK_AKTIF = MOD === 'siaran' && (P.get('ticker') === '1' || (GAYA === 'mula' && P.get('ticker') !== '0'));
+  var TIK_LAJU = Math.min(600, num(P.get('tickerlaju'), 60) || 60), KUNCI_TIK = 'mkslb-ticker', tikAnim = null, tikTunggu = 0, tikNampak = true;
+  function bacaTik(){ try { return JSON.parse(localStorage.getItem(KUNCI_TIK)) || {}; } catch(e) { return {}; } }
+  function kemasTik(a){ return [].concat(a || []).map(function(x){ return String(x).trim(); }).filter(Boolean); }
+  function teksTik(d){ var a = kemasTik(d.teks); return a.length ? a : TIK_ASAL; }
+  var tikState = bacaTik();
+  function selarasTik(){ if (!tikAnim) return; var d = tikAnim.effect.getTiming().duration; tikAnim.currentTime = Date.now() % d; }
+  function gerakTik(){ if (!tikAnim) return; if (tikNampak && !tikState.sorok) { tikAnim.play(); selarasTik(); } else tikAnim.pause(); }   /* scene tidak dipapar = henti, jimat GPU */
+  function binaTik(senarai){
+    var ls = $('tik-landasan'); if (tikAnim) { tikAnim.cancel(); tikAnim = null; } ls.textContent = '';
+    var set = document.createElement('div'); set.className = 'tik-set';
+    senarai.forEach(function(m){
+      var x = document.createElement('span'); x.className = 'tik-mesej'; x.dir = 'auto'; x.textContent = m; set.appendChild(x);
+      var q = document.createElement('i'); q.className = 'tik-pisah'; set.appendChild(q);
+    });
+    ls.appendChild(set);
+    var w = set.offsetWidth; if (!w) return;
+    for (var i = Math.ceil(1920 / w); i > 0; i--) ls.appendChild(set.cloneNode(true));   /* jalur sentiasa penuh; gelung tepat satu set */
+    tikAnim = ls.animate([{ transform:'translate3d(0,0,0)' }, { transform:'translate3d(' + -w + 'px,0,0)' }], { duration: Math.round(w / TIK_LAJU * 1000), iterations: Infinity });
+    gerakTik();
+  }
+  function lukisTik(segera){
+    var senarai = teksTik(tikState), sig = JSON.stringify(senarai), ls = $('tik-landasan');
+    $('el-ticker').classList.toggle('sorok', !!tikState.sorok); gerakTik();
+    if (sig === ls.getAttribute('data-sig')) return;
+    ls.setAttribute('data-sig', sig); clearTimeout(tikTunggu);
+    if (segera) { binaTik(senarai); return; }
+    ls.classList.add('tukar'); tikTunggu = setTimeout(function(){ binaTik(senarai); ls.classList.remove('tukar'); }, 320);
+  }
+  if (TIK_AKTIF) {
+    var mulaTik = function(){
+      lukisTik(true);
+      if (kanal) kanal.addEventListener('message', function(e){ if (e.data && e.data.jenis === 'ticker') { tikState = e.data.data || {}; lukisTik(); } });
+      addEventListener('storage', function(e){ if (e.key === KUNCI_TIK) { tikState = bacaTik(); lukisTik(); } });
+      addEventListener('obsSourceVisibleChanged', function(e){ if (e.detail && typeof e.detail.visible === 'boolean') { tikNampak = e.detail.visible; gerakTik(); } });
+      setInterval(function(){ if (!tikAnim || !tikNampak || tikState.sorok) return; var d = tikAnim.effect.getTiming().duration, z = Math.abs(tikAnim.currentTime % d - Date.now() % d); if (Math.min(z, d - z) > 1500) selarasTik(); }, 30000);   /* jam PC dibetulkan */
+    };
+    Promise.all(['700 36px "Plus Jakarta Sans"', '700 36px "Amiri"'].map(function(f){ return document.fonts.load(f, 'Aا'); })).then(mulaTik, mulaTik);   /* lebar teks betul selepas fon siap */
+  } else $('el-ticker').remove();
+  function sediaDockTik(){
+    var det = $('op-tik'), st = bacaTik(), kotak = $('tik-teks'), pilih = null;
+    try { pilih = localStorage.getItem('mkslb-dock-ticker'); } catch(e) {}
+    det.open = pilih === 'buka';
+    det.addEventListener('toggle', function(){ try { localStorage.setItem('mkslb-dock-ticker', det.open ? 'buka' : 'tutup'); } catch(e) {} });
+    function segar(){ kotak.value = teksTik(st).join('\n'); $('op-tik-ringkas').textContent = 'Ticker · ' + (st.sorok ? 'disorok' : 'dipapar'); $('tik-sorok').classList.toggle('aktif', !!st.sorok); }
+    function hantar(m){
+      try { localStorage.setItem(KUNCI_TIK, JSON.stringify(st)); } catch(e) {}
+      if (kanal) kanal.postMessage({ jenis:'ticker', data:st });
+      segar(); $('tik-sah').textContent = m + ' · ' + new Date().toLocaleTimeString('ms-MY', { hour:'2-digit', minute:'2-digit' });
+    }
+    $('tik-papar').onclick = function(){ var a = kemasTik(kotak.value.split('\n')); st = { teks:a.length && a.join('\n') !== TIK_ASAL.join('\n') ? a : null, sorok:false }; hantar(a.length ? 'Dipapar' : 'Kotak kosong, teks asal dipapar'); };
+    $('tik-sorok').onclick = function(){ st = { teks:st.teks || null, sorok:true }; hantar('Disorok. Tekan Papar untuk tunjuk semula'); };
+    $('tik-asal').onclick = function(){ st = { teks:null, sorok:!!st.sorok }; hantar('Kembali ke teks asal'); };
+    segar();
+  }
+  if (MOD === 'operator') sediaDockTik();
+
   /* ---------- Dock: segar semula bila sesi, hari atau data Takwim berubah ---------- */
   var sesiDock = null, hariDock = null;
   function semakDock(t, b){
@@ -882,7 +1180,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
   var VERSI = document.querySelector('meta[name="overlay-versi"]').content;
   ['pointerdown','keydown','input'].forEach(function(n){ addEventListener(n, function(){ sentuhAkhir = Date.now(); }, true); });
   function semakVersi(){
-    fetch('/overlay/', { cache:'no-cache' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(h){
+    fetch(location.pathname, { cache:'no-cache' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(h){
       var m = h.match(/name="overlay-versi" content="([\d.]+)"/), v = m && m[1];
       if (!v || v === VERSI) return;
       try { if (sessionStorage.getItem('mkslb-ov-muat') === v) return; } catch(e) { return; }   /* sekali sahaja bagi setiap versi */
@@ -904,8 +1202,8 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     var t = kini(), b = bahagian(t);
     if (!sedangMuat && Date.now() >= cubaPada && (kunciData !== b.kunci || Date.now() - akhirMuat > (data ? 3600000 : 60000))) muat();
     var k = keadaan(t, MOD === 'siaran');
-    if (MOD === 'operator') { lukisOperator(t, b, k); semakDock(t, b); } else { lukisSiaran(t, b, k); lukisQR(b, k); lukisLT(t, b); }
-    if (Date.now() - tkMuat > 1800000 && (LT_AKTIF || MOD === 'operator')) muatTakwim();
+    if (MOD === 'operator') { lukisOperator(t, b, k); semakDock(t, b); lukisDockMula(t, b); } else { lukisSiaran(t, b, k); lukisQR(b, k); lukisLT(t, b); }
+    if (Date.now() - tkMuat > 1800000 && (LT_AKTIF || GAYA === 'mula' || MOD === 'operator')) muatTakwim();
   }
   addEventListener('resize', skala); skala();
   muat(); detik();
