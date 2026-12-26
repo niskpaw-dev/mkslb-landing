@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="overlay-versi" content="20261225.1">
+<meta name="overlay-versi" content="20261226.1">
 <title>Overlay Siaran MKSLB</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -957,7 +957,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
   /* ---------- Auto tukar scene: pembuka → kamera bila kiraan habis ----------
      Perlu Page permissions "Advanced access to OBS" pada Browser Source scene pembuka SAHAJA.
      Hanya bertindak jika scene semasa ialah scene pembuka, sekali bagi setiap sasaran, dalam 60 saat selepas kiraan habis. */
-  var DARI = (P.get('dari') || 'SCENE PEMBUKA').trim(), KE = (P.get('ke') || 'MAIN VIEW KULIAH').trim();
+  var DARI = (P.get('dari') || 'SCENE PEMBUKA').trim(), KE = P.get('ke') ? [P.get('ke').trim()] : ['KULIAH MAIN VIEW', 'MAIN VIEW KULIAH'];   /* nama scene kamera kuliah: semasa, kemudian nama lama */
   var auSiap = '', auCuba = 0, auNanti = 0, auLapor = 0, auStatus = 'tiada-obs';
   function samaNama(a, b){ return String(a || '').trim().toLowerCase() === b.toLowerCase(); }
   function semakObs(cb){   /* cb(ralat, namaSceneKe, sedangPembuka) */
@@ -966,7 +966,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
       O.getControlLevel(function(n){
         if (!(n >= 4)) return cb('tiada-izin');
         O.getScenes(function(ls){
-          var ke = (ls || []).filter(function(x){ return samaNama(x, KE); })[0];
+          var ke = KE.map(function(n){ return (ls || []).filter(function(x){ return samaNama(x, n); })[0]; }).filter(Boolean)[0];
           if (!ke) return cb('tiada-kamera');
           if (!(ls || []).some(function(x){ return samaNama(x, DARI); })) return cb('tiada-pembuka');
           O.getCurrentScene(function(sc){ cb(null, ke, samaNama(sc && sc.name, DARI)); });
@@ -1024,7 +1024,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
       : ps === 1 ? 'Buka scene pembuka dan mula siaran. Kamera dalam ' + kira : 'Kamera sepatutnya di siaran';
     $('om-tahan').textContent = j.tahan ? 'Sambung auto' : 'Tahan'; $('om-tahan').classList.toggle('aktif', j.tahan);
     asal.style.display = j.ubah ? '' : 'none';
-    var ST = { sedia:'Auto tukar scene sedia', 'tiada-izin':'Auto belum aktif: Page permissions source pembuka perlu Advanced access to OBS', 'tiada-kamera':'Auto belum aktif: scene ' + KE + ' tiada dalam OBS',
+    var ST = { sedia:'Auto tukar scene sedia', 'tiada-izin':'Auto belum aktif: Page permissions source pembuka perlu Advanced access to OBS', 'tiada-kamera':'Auto belum aktif: scene ' + KE[0] + ' tiada dalam OBS',
       'tiada-pembuka':'Auto belum aktif: namakan scene itu ' + DARI, 'tiada-obs':'Auto belum aktif: scene pembuka dibuka di luar OBS' };
     $('om-nota').textContent = Date.now() - omPada < 25000 ? (ST[omStatus] || 'Auto belum aktif') : 'Scene pembuka belum dikesan dalam OBS';
   }
@@ -1117,7 +1117,15 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
   function teksTik(d){ var a = kemasTik(d.teks); return a.length ? a : TIK_ASAL; }
   var tikState = bacaTik();
   function selarasTik(){ if (!tikAnim) return; var d = tikAnim.effect.getTiming().duration; tikAnim.currentTime = Date.now() % d; }
-  function gerakTik(){ if (!tikAnim) return; if (tikNampak && !tikState.sorok) { tikAnim.play(); selarasTik(); } else tikAnim.pause(); }   /* scene tidak dipapar = henti, jimat GPU */
+  function lariTik(){ var d = tikAnim.effect.getTiming().duration, z = Math.abs(tikAnim.currentTime % d - Date.now() % d); return Math.min(z, d - z); }
+  function gerakTik(){
+    if (!tikAnim) return;
+    if (!tikNampak || tikState.sorok) { tikAnim.pause(); return; }
+    tikAnim.play(); selarasTik();
+    /* Jam animasi beku semasa scene tersorok dan melompat pada bingkai pertama: selaras semula selepas bingkai mula mengalir */
+    requestAnimationFrame(function(){ requestAnimationFrame(selarasTik); });
+    [150, 600].forEach(function(ms){ setTimeout(function(){ if (tikAnim && tikAnim.playState === 'running' && lariTik() > 60) selarasTik(); }, ms); });
+  }   /* scene tidak dipapar = henti, jimat GPU */
   function binaTik(senarai){
     var ls = $('tik-landasan'); if (tikAnim) { tikAnim.cancel(); tikAnim = null; } ls.textContent = '';
     var set = document.createElement('div'); set.className = 'tik-set';
@@ -1145,7 +1153,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
       if (kanal) kanal.addEventListener('message', function(e){ if (e.data && e.data.jenis === 'ticker') { tikState = e.data.data || {}; lukisTik(); } });
       addEventListener('storage', function(e){ if (e.key === KUNCI_TIK) { tikState = bacaTik(); lukisTik(); } });
       addEventListener('obsSourceVisibleChanged', function(e){ if (e.detail && typeof e.detail.visible === 'boolean') { tikNampak = e.detail.visible; gerakTik(); } });
-      setInterval(function(){ if (!tikAnim || !tikNampak || tikState.sorok) return; var d = tikAnim.effect.getTiming().duration, z = Math.abs(tikAnim.currentTime % d - Date.now() % d); if (Math.min(z, d - z) > 1500) selarasTik(); }, 30000);   /* jam PC dibetulkan */
+      setInterval(function(){ if (tikAnim && tikNampak && !tikState.sorok && lariTik() > 1000) selarasTik(); }, 3000);   /* jam PC dibetulkan, atau event OBS terlepas */
     };
     Promise.all(['700 36px "Plus Jakarta Sans"', '700 36px "Amiri"'].map(function(f){ return document.fonts.load(f, 'Aا'); })).then(mulaTik, mulaTik);   /* lebar teks betul selepas fon siap */
   } else $('el-ticker').remove();
