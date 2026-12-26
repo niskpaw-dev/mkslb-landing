@@ -5,7 +5,7 @@
 <meta name="google" content="notranslate">   <!-- darurat29: tiada popup Google Translate di kiosk -->
 <script>if(!/\/$/.test(location.pathname))location.replace(location.pathname+'/'+location.search+location.hash)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="pancawaktu-versi" content="20261223.darurat38">
+<meta name="pancawaktu-versi" content="20261226.darurat39">
 <meta name="robots" content="noindex">
 <title>PancaWaktu · Masjid Kampung Sungai Lang Baru</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -752,7 +752,8 @@ setInterval(function () { var now = Date.now(); for (var u in rosak) if (now - r
      TV ruang muslimat perlu terus papar kuliah yang melepasi iqamah). Skrin solat keluar bila Virtual Camera dimatikan.
    • Isyarat Solat (adegan SOLAT VIEW / butang telefon), SETIAP HARI (Adib 4 Dis: gambar SOLAT VIEW tidak dipapar di TV):
      skrin solat penuh 15 minit mulai saat itu, kemudian slaid. Waktu ditentukan daripada waktu solat terakhir sebelum
-     isyarat (Jumaat: Solat Jumaat, sah Zohor −30…+120 minit; hari lain: sah hingga 120 minit selepas masuk waktu).
+     isyarat (Jumaat: Solat Jumaat, sah Zohor −30…+120 minit; hari lain: sah 30 minit awal hingga 45 minit selepas masuk waktu — darurat39, 26 Dis:
+     isyarat palsu 7.00 pg dikira "Solat Subuh" bila julat 120 minit).
      Siaran yang masih hidup selepas itu (wirid/doa) tidak dipapar semula; perlu isyarat Siaran baharu. Batal = tarik balik.
    • Isyarat Siaran lebih lama daripada MAKS_MINIT diabaikan (Virtual Camera terlupa dimatikan).
    • Status tidak dapat dibaca > 15 saat → kembali ke paparan biasa. Skrin tidak pernah tergantung pada siaran mati.
@@ -764,7 +765,8 @@ var SUIS = {
   BASI: 15000, BASI_LAMBAT: 25000, MAKS_MINIT: 180,          // BASI_LAMBAT: semasa tiada siaran (tinjauan 10 s)
   MASUK_SAAT: 4,          // iframe dimuat dahulu, dipapar selepas 4 s (elak skrin hitam semasa VDO.Ninja bersambung)
   LEPAS_MINIT: 2,         // iframe dibuang 2 minit selepas siaran tamat (jimat CPU PC OBS)
-  SOLAT_JUMAAT: { sebelumMinit: 30, selepasMinit: 120 }   // isyarat solat Jumaat sah dalam julat ini dari waktu Zohor
+  SOLAT_JUMAAT: { sebelumMinit: 30, selepasMinit: 120 },  // isyarat solat Jumaat sah dalam julat ini dari waktu Zohor
+  SOLAT_HARIAN: { sebelumMinit: 30, selepasMinit: 45 }     // hari lain: dari waktu solat yang terdekat (darurat39)
 };
 var suisUji = q.get('suis') === 'uji';
 var vdoId = (function () {
@@ -813,14 +815,14 @@ function solatIsyarat(t, j) {
     if (at >= Z - SUIS.SOLAT_JUMAAT.sebelumMinit * MIN && at <= Z + SUIS.SOLAT_JUMAAT.selepasMinit * MIN)
       return { at: at, w: 'jumaat', minit: TETAPAN.JUMAAT.solatMinit };
   }
-  // waktu solat terakhir yang masuk sebelum isyarat (beri 30 minit awal); sah hingga 120 minit selepas masuk waktu
+  // waktu solat terakhir yang masuk sebelum isyarat (beri 30 minit awal); sah hingga 45 minit selepas masuk waktu
   var w = null, T = 0;
   LIMA.forEach(function (x) {
     if (!j.r[x] || (j.jumaat && x === 'zohor')) return;
     var Tx = pada(k, j.r[x]);
-    if (Tx <= at + SUIS.SOLAT_JUMAAT.sebelumMinit * MIN && Tx > T) { T = Tx; w = x; }
+    if (Tx <= at + SUIS.SOLAT_HARIAN.sebelumMinit * MIN && Tx > T) { T = Tx; w = x; }
   });
-  if (!w || at - T > SUIS.SOLAT_JUMAAT.selepasMinit * MIN) return null;
+  if (!w || at - T > SUIS.SOLAT_HARIAN.selepasMinit * MIN) return null;
   return { at: at, w: w, minit: TETAPAN.SOLAT_MINIT };
 }
 // Isyarat solat menggantikan segmen iqamah/khutbah/solat berjadual waktu itu
