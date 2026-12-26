@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="overlay-versi" content="20261226.1">
+<meta name="overlay-versi" content="20261227.1">
 <title>Overlay Siaran MKSLB</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1111,32 +1111,52 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
      Kedudukan teks dikira dari jam, jadi semua scene menunjukkan titik yang sama: tukar scene = teks bersambung. */
   var TIK_ASAL = ['PENSTRIMAN LANGSUNG MASJID KAMPUNG SUNGAI LANG BARU (MKSLB)', 'Silakan LIKE, KOMEN dan SHARE', 'JOM INFAQ KE TABUNG ONLINE MKSLB   »   BANK ISLAM   »   1207 4010 0317 14'];
   var TIK_AKTIF = MOD === 'siaran' && (P.get('ticker') === '1' || (GAYA === 'mula' && P.get('ticker') !== '0'));
-  var TIK_LAJU = Math.min(600, num(P.get('tickerlaju'), 60) || 60), KUNCI_TIK = 'mkslb-ticker', tikAnim = null, tikTunggu = 0, tikNampak = true;
+  var TIK_LAJU = Math.min(600, num(P.get('tickerlaju'), 50) || 50), KUNCI_TIK = 'mkslb-ticker', tikTunggu = 0, tikNampak = true;
   function bacaTik(){ try { return JSON.parse(localStorage.getItem(KUNCI_TIK)) || {}; } catch(e) { return {}; } }
   function kemasTik(a){ return [].concat(a || []).map(function(x){ return String(x).trim(); }).filter(Boolean); }
   function teksTik(d){ var a = kemasTik(d.teks); return a.length ? a : TIK_ASAL; }
   var tikState = bacaTik();
-  function selarasTik(){ if (!tikAnim) return; var d = tikAnim.effect.getTiming().duration; tikAnim.currentTime = Date.now() % d; }
-  function lariTik(){ var d = tikAnim.effect.getTiming().duration, z = Math.abs(tikAnim.currentTime % d - Date.now() % d); return Math.min(z, d - z); }
+  /* Gerakan dikunci pada bingkai, bukan pada masa: setiap bingkai OBS bergerak bilangan piksel bulat yang sama (25 FPS x 2 px).
+     Animasi ikut masa memberi langkah tak sekata (1, 2, 3 px) bila bingkai tiba awal atau lewat beberapa ms, dan itu nampak sangkut.
+     Jam PC hanya menentukan titik mula dan membetulkan perbezaan > 0.25 s, supaya teks tetap bersambung antara scene. */
+  var KUNCI_FPS = 'mkslb-tik-fps', tikFps = 25, tikLebar = 0, tikX = 0, tikRaf = 0, tikLepas = 0, tikJum = 0, tikBil = 0, tikDuga = 0, tikKejar = false;
+  try { tikFps = Math.min(240, Math.max(5, +localStorage.getItem(KUNCI_FPS) || 25)); } catch(e) {}
+  function langkahTik(){ return Math.max(1, Math.round(TIK_LAJU / tikFps)); }
+  function sasarTik(){ return Math.floor(Date.now() / 1000 * tikFps) * langkahTik() % tikLebar; }
+  function letakTik(){ $('tik-landasan').style.transform = 'translate3d(' + -tikX + 'px,0,0)'; }
+  function selarasTik(){ if (!tikLebar) return; tikX = sasarTik(); tikKejar = false; letakTik(); }
+  function ukurFps(sela){   /* FPS sebenar overlay: purata 100 bingkai; ditukar hanya selepas dua ukuran berturut-turut sama */
+    if (!(sela > 0 && sela < 250)) return;
+    tikJum += sela; if (++tikBil < 100) return;
+    var f = Math.round(1000 * tikBil / tikJum); tikJum = tikBil = 0;
+    var sah = f === tikDuga; tikDuga = f; if (!sah || f === tikFps) return;
+    tikFps = Math.min(240, Math.max(5, f)); try { localStorage.setItem(KUNCI_FPS, tikFps); } catch(e) {} selarasTik();
+  }
+  function bingkaiTik(ts){
+    tikRaf = requestAnimationFrame(bingkaiTik);
+    if (tikLepas) ukurFps(ts - tikLepas); tikLepas = ts;
+    var L = tikLebar, n = langkahTik(), z = (sasarTik() - tikX + 1.5 * L) % L - L / 2, had = n * tikFps / 4;
+    if (Math.abs(z) > had * 4) { selarasTik(); return; }   /* lari > 1 s: scene baru dipapar semula atau jam PC dibetulkan */
+    if (Math.abs(z) > had) tikKejar = true; else if (Math.abs(z) <= n) tikKejar = false;
+    tikX = (tikX + n + (tikKejar ? (z > 0 ? 1 : -1) : 0) + L) % L; letakTik();
+  }
   function gerakTik(){
-    if (!tikAnim) return;
-    if (!tikNampak || tikState.sorok) { tikAnim.pause(); return; }
-    tikAnim.play(); selarasTik();
-    /* Jam animasi beku semasa scene tersorok dan melompat pada bingkai pertama: selaras semula selepas bingkai mula mengalir */
-    requestAnimationFrame(function(){ requestAnimationFrame(selarasTik); });
-    [150, 600].forEach(function(ms){ setTimeout(function(){ if (tikAnim && tikAnim.playState === 'running' && lariTik() > 60) selarasTik(); }, ms); });
-  }   /* scene tidak dipapar = henti, jimat GPU */
+    cancelAnimationFrame(tikRaf); tikRaf = 0; tikLepas = 0; tikJum = tikBil = 0;
+    if (!tikLebar || !tikNampak || tikState.sorok) return;   /* scene tidak dipapar = henti, jimat GPU */
+    selarasTik(); tikRaf = requestAnimationFrame(bingkaiTik);
+  }
   function binaTik(senarai){
-    var ls = $('tik-landasan'); if (tikAnim) { tikAnim.cancel(); tikAnim = null; } ls.textContent = '';
+    var ls = $('tik-landasan'); tikLebar = 0; gerakTik(); ls.textContent = '';
     var set = document.createElement('div'); set.className = 'tik-set';
     senarai.forEach(function(m){
       var x = document.createElement('span'); x.className = 'tik-mesej'; x.dir = 'auto'; x.textContent = m; set.appendChild(x);
       var q = document.createElement('i'); q.className = 'tik-pisah'; set.appendChild(q);
     });
     ls.appendChild(set);
-    var w = set.offsetWidth; if (!w) return;
+    var w = Math.ceil(set.getBoundingClientRect().width); if (!w) return;
+    set.style.width = w + 'px';   /* lebar bulat: sambungan gelung tepat */
     for (var i = Math.ceil(1920 / w); i > 0; i--) ls.appendChild(set.cloneNode(true));   /* jalur sentiasa penuh; gelung tepat satu set */
-    tikAnim = ls.animate([{ transform:'translate3d(0,0,0)' }, { transform:'translate3d(' + -w + 'px,0,0)' }], { duration: Math.round(w / TIK_LAJU * 1000), iterations: Infinity });
+    tikLebar = w;
     gerakTik();
   }
   function lukisTik(segera){
@@ -1153,7 +1173,6 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
       if (kanal) kanal.addEventListener('message', function(e){ if (e.data && e.data.jenis === 'ticker') { tikState = e.data.data || {}; lukisTik(); } });
       addEventListener('storage', function(e){ if (e.key === KUNCI_TIK) { tikState = bacaTik(); lukisTik(); } });
       addEventListener('obsSourceVisibleChanged', function(e){ if (e.detail && typeof e.detail.visible === 'boolean') { tikNampak = e.detail.visible; gerakTik(); } });
-      setInterval(function(){ if (tikAnim && tikNampak && !tikState.sorok && lariTik() > 1000) selarasTik(); }, 3000);   /* jam PC dibetulkan, atau event OBS terlepas */
     };
     Promise.all(['700 36px "Plus Jakarta Sans"', '700 36px "Amiri"'].map(function(f){ return document.fonts.load(f, 'Aا'); })).then(mulaTik, mulaTik);   /* lebar teks betul selepas fon siap */
   } else $('el-ticker').remove();
