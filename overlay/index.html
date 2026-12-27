@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="overlay-versi" content="20261227.1">
+<meta name="overlay-versi" content="20261227.2">
 <title>Overlay Siaran MKSLB</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -116,6 +116,8 @@ body{background:transparent;color:var(--krim);font-family:var(--sans);-webkit-fo
 .kh-label{font-size:18px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--emas)}
 .kh-nama{font-family:var(--serif);font-weight:700;font-size:40px;line-height:1.05;color:var(--krim);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kh-nama.dua{font-size:34px;line-height:1;white-space:pre-line;text-wrap:balance;overflow:visible}
+.kh-khatib.rapat{gap:3px}
 .kh-tajuk{position:absolute;left:54px;top:931px;width:1264px;height:56px;background:var(--plat);
   border:1px solid rgba(217,185,107,.6);border-left:5px solid var(--emas);padding:0 22px;
   display:flex;align-items:center;gap:20px}
@@ -189,6 +191,10 @@ body{background:transparent;color:var(--krim);font-family:var(--sans);-webkit-fo
 .op-preset{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 .op-preset button{background:#0B2A1E;color:var(--krim);border:1px solid rgba(217,185,107,.4);font:600 12.5px var(--grot);padding:7px 4px;cursor:pointer;text-align:center}
 .op-preset button:last-child:nth-child(odd){grid-column:1 / -1}
+.op-preset.tiga{grid-template-columns:1.4fr 1fr 1fr}
+.op-preset.tiga button:last-child:nth-child(odd){grid-column:auto}
+.op-khutbah .op-nota{font-size:11px;line-height:1.35;color:rgba(243,236,220,.7)}
+.op-khutbah .op-nota.awas{color:var(--emas)}
 .op-preset button.aktif{background:var(--emas);color:var(--hijau);border-color:var(--emas)}
 .op-khutbah .op-sah{font-size:11px;color:rgba(243,236,220,.6);min-height:14px}
 .sembunyi{display:none!important}
@@ -317,7 +323,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     <div><div class="kh-hari" id="lj-masihi"></div><div class="kh-hijri" id="jam-hijri"></div></div>
   </div>
   <div class="kh-bingkai kh-kamera"><div class="kh-lubang" id="lubang-kamera"></div></div>
-  <div class="kh-khatib" id="kh-khatib"><div class="kh-label">Khatib / Imam</div><div class="kh-nama" id="kh-nama"></div></div>
+  <div class="kh-khatib" id="kh-khatib"><div class="kh-label" id="kh-label">Khatib / Imam</div><div class="kh-nama" id="kh-nama"></div></div>
   <div class="kh-tajuk" id="kh-tajuk"><span class="kh-label">Tajuk khutbah</span><span class="kh-tajuk-teks" id="kh-tajuk-teks"></span></div>
 </template>
 
@@ -388,8 +394,10 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
       </div>
       <div class="op-slot" id="slot-imam">
         <label>Khatib / Imam</label>
+        <div class="op-preset tiga" id="lt-imam-label"></div>
         <div class="op-preset" id="lt-imam-preset"></div>
         <input id="lt-i-nama" list="op-senarai-khatib" placeholder="Nama imam" autocomplete="off">
+        <div class="op-nota" id="lt-i-sumber"></div>
         <div class="op-dua"><button type="button" class="utama" data-papar="imam">Papar</button><button type="button" data-sorok>Sorok</button></div>
       </div>
       <div class="op-slot" id="slot-bilal">
@@ -422,7 +430,8 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     <datalist id="op-senarai-khatib"></datalist>
     <label for="op-tajuk">Tajuk khutbah (pilihan)</label>
     <input id="op-tajuk" placeholder="Kosongkan untuk sorok" autocomplete="off">
-    <div class="op-baris-btn"><button type="button" id="op-papar">Papar di siaran</button><button type="button" class="kedua" id="op-kosong">Kosongkan</button></div>
+    <div class="op-nota" id="op-kh-sumber"></div>
+    <div class="op-baris-btn"><button type="button" id="op-papar">Simpan</button><button type="button" class="kedua" id="op-kosong">↺ Takwim</button></div>
     <div class="op-sah" id="op-sah"></div>
     </div>
   </details>
@@ -624,32 +633,63 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     }
   }
 
-  /* ---------- Khutbah: data khatib/tajuk dari dock operator ---------- */
-  var KUNCI_KH = 'mkslb-khutbah', kanal = null;
+  /* ---------- Khutbah: khatib/tajuk dari Takwim (state.jumaat); isian dock mengatasi ----------
+     Simpanan dock hanya memegang medan yang BERBEZA daripada Takwim, jadi pembetulan dalam Takwim tetap sampai. */
+  var KUNCI_KH = 'mkslb-khutbah', kanal = null, khData = {}, khSig = null;
   try { kanal = new BroadcastChannel('mkslb-overlay'); } catch(e) {}
-  /* Khatib/tajuk sah pada hari diisi dan esoknya sahaja (boleh sedia malam Jumaat); selepas itu luput sendiri */
+  /* Isian dock sah pada hari diisi dan esoknya sahaja (boleh sedia malam Jumaat); selepas itu luput sendiri */
   function sahKh(d){
     if (!d || !d.tarikh) return false;
     var beza = Math.round((Date.parse(bahagian(kini()).kunci) - Date.parse(d.tarikh)) / 86400000);
     return beza === 0 || beza === 1;
   }
-  function bacaKh(){ try { var d = JSON.parse(localStorage.getItem(KUNCI_KH)); return sahKh(d) ? d : {}; } catch(e) { return {}; } }
+  function bacaKh(){ try { return JSON.parse(localStorage.getItem(KUNCI_KH)) || {}; } catch(e) { return {}; } }
+  function kemasKh(x){ return String(x || '').replace(/\s+/g, ' ').trim(); }
+  function jumaatTakwim(t){   /* Jumaat: hari itu. Khamis: esok, supaya boleh disediakan awal */
+    if (!TK || !TK.jumaat) return null;
+    var b = bahagian(t), d = Date.UTC(+b.year, +b.month - 1, +b.day), wd = new Date(d).getUTCDay();
+    if (wd === 4) d += 86400000; else if (wd !== 5) return null;
+    var x = new Date(d), j = TK.jumaat[x.getUTCFullYear() + '-' + (x.getUTCMonth() + 1) + '-' + x.getUTCDate()];
+    return j && j.n ? { khatib:kemasKh(j.n), tajuk:kemasKh(j.t), esok:wd === 4 } : null;
+  }
+  function khKini(){
+    var m = sahKh(khData) ? khData : {}, tk = jumaatTakwim(kini());
+    return { khatib:m.khatib || (tk ? tk.khatib : ''), tajuk:m.sorokTajuk ? '' : m.tajuk || (tk ? tk.tajuk : ''), manual:m, takwim:tk };
+  }
+  function simpanKh(u){   /* u: { khatib, tajuk } atau null = ikut Takwim sepenuhnya */
+    var tk = jumaatTakwim(kini()) || { khatib:'', tajuk:'' }, m = u && sahKh(khData) ? khData : {}, d = { khatib:m.khatib || '', tajuk:m.tajuk || '', sorokTajuk:!!m.sorokTajuk, tarikh:bahagian(kini()).kunci };
+    if (u && 'khatib' in u) d.khatib = kemasKh(u.khatib) === tk.khatib ? '' : kemasKh(u.khatib);
+    if (u && 'tajuk' in u) { d.tajuk = kemasKh(u.tajuk) === tk.tajuk ? '' : kemasKh(u.tajuk); d.sorokTajuk = !kemasKh(u.tajuk) && !!tk.tajuk; }
+    khData = d; try { localStorage.setItem(KUNCI_KH, JSON.stringify(d)); } catch(e) {}
+    if (kanal) kanal.postMessage({ jenis:'khutbah', khatib:d.khatib, tajuk:d.tajuk, sorokTajuk:d.sorokTajuk, tarikh:d.tarikh });
+  }
+  function muatTeksKh(){   /* nama panjang: dua baris; tajuk panjang: kecilkan sehingga muat */
+    var n = $('kh-nama'), j = $('kh-tajuk-teks'), z = 32;
+    n.classList.remove('dua'); $('kh-khatib').classList.remove('rapat'); n.textContent = n.textContent.replace(/\s+/g, ' ');
+    if (n.scrollWidth > n.clientWidth) { n.classList.add('dua'); $('kh-khatib').classList.add('rapat'); n.textContent = n.textContent.replace(/ (bin|binti) /, '\n$1 '); }   /* putus sebelum bin */
+    j.style.fontSize = ''; while (j.scrollWidth > j.clientWidth && z > 22) { z--; j.style.fontSize = z + 'px'; }
+  }
   function pasangKh(d){
     if (GAYA !== 'khutbah') return;
     d = d || {};
+    var sig = [d.khatib, d.tajuk, d.label].join('|'); if (sig === khSig) return; khSig = sig;
     $('kh-nama').textContent = d.khatib || '';
+    $('kh-label').textContent = d.label || 'Khatib / Imam';
     $('kh-khatib').classList.toggle('kh-kosong', !d.khatib);
     $('kh-tajuk-teks').textContent = d.tajuk || '';
     $('kh-tajuk').classList.toggle('kh-kosong', !d.tajuk);
+    muatTeksKh();
   }
-  if (P.get('khatib') !== null || P.get('tajuk') !== null) pasangKh({ khatib:P.get('khatib') || '', tajuk:P.get('tajuk') || '' });
-  else pasangKh(bacaKh());
-  if (kanal) kanal.onmessage = function(e){ if (e.data && e.data.jenis === 'khutbah' && P.get('khatib') === null) pasangKh(e.data); };
-  addEventListener('storage', function(e){ if (e.key === KUNCI_KH && P.get('khatib') === null) pasangKh(bacaKh()); });
-
-  var hariKh = bahagian(kini()).kunci;
+  khData = bacaKh();
+  if (kanal) kanal.addEventListener('message', function(e){ if (e.data && e.data.jenis === 'khutbah') { khData = e.data; if (!khData.tarikh) khData.tarikh = bahagian(kini()).kunci; } });
+  addEventListener('storage', function(e){ if (e.key === KUNCI_KH) khData = bacaKh(); });
+  if (GAYA === 'khutbah') document.fonts.load('700 40px "Cormorant Garamond"').then(muatTeksKh, function(){});
+  var URL_KH = P.get('khatib') !== null || P.get('tajuk') !== null;
   function lukisKhutbah(t, b){
-    if (b.kunci !== hariKh) { hariKh = b.kunci; if (GAYA === 'khutbah' && P.get('khatib') === null && P.get('tajuk') === null) pasangKh(bacaKh()); }
+    if (GAYA === 'khutbah') {
+      var kh = URL_KH ? { khatib:P.get('khatib') || '', tajuk:P.get('tajuk') || '' } : khKini();
+      pasangKh({ khatib:kh.khatib, tajuk:kh.tajuk, label:labelImam(t) === LABEL_IMAM[0] ? LABEL_IMAM[0] : 'Khatib' });   /* khatib dan imam berlainan orang: kotak ini hanya khatib */
+    }
     $('jam-masa').textContent = jam12(t);
     $('jam-tempoh').textContent = tempoh(b.h);
     var hr = new Date(b.kunci + 'T12:00:00+08:00').getUTCDay();
@@ -717,58 +757,53 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
   }
 
   /* ---------- Dock operator: kawalan khutbah ---------- */
-  var KHATIB_LALAI = ['Tuan Haji Fauzi','Tuan Imam Azahari','Tuan Imam Naudi','Tuan Imam Faiz','Tuan Imam Aiman'];   /* preset (keputusan Adib 2 Dis) */
+  var KHATIB_LALAI = [   /* butang (keputusan Adib 2 Dis): [tulisan butang, nama penuh sama seperti Takwim] */
+    ['Tuan Haji Fauzi','Tuan Haji Fauzi bin Din'], ['Tuan Imam Azahari','Tuan Imam Azahari bin Redzuan'], ['Tuan Imam Naudi','Tuan Imam Mohd Naudi Haqqi bin Ahmad'],
+    ['Tuan Imam Faiz','Tuan Imam Muhammad Faiz bin Mohd Mufasir'], ['Tuan Imam Aiman','Tuan Imam Muhammad Aiman bin Mohamad Rafee']];
+  function butangKhatib(id, bila){
+    $(id).innerHTML = KHATIB_LALAI.map(function(n){ return '<button type="button">' + n[0] + '</button>'; }).join('');
+    [].forEach.call($(id).children, function(bt, i){ bt.title = KHATIB_LALAI[i][1]; bt.onclick = function(){ bila(KHATIB_LALAI[i][1]); }; });
+  }
+  function tandaKhatib(id, nama){ [].forEach.call($(id).children, function(bt){ bt.classList.toggle('aktif', bt.title === nama); }); }
   var KOTOR_SAH = 1800000;   /* taipan belum disimpan dilindungi 30 minit */
   var tukarHari = [], tukarSesi = [], sentuhAkhir = Date.now();
   function sediaDockKhutbah(){
-    var d = bacaKh(), sej = [];
+    var sej = [], kotorKh = 0;
     try { sej = JSON.parse(localStorage.getItem('mkslb-khatib-sejarah')) || []; } catch(e) {}
-    var senarai = sej.concat(KHATIB_LALAI.filter(function(n){ return sej.indexOf(n) < 0; }));
-    $('op-senarai-khatib').innerHTML = senarai.map(function(n){ return '<option value="' + n.replace(/"/g,'&quot;') + '">'; }).join('');
-    $('op-khatib').value = d.khatib || ''; $('op-tajuk').value = d.tajuk || '';
-    var kotorKh = 0;
-    ['op-khatib','op-tajuk'].forEach(function(id){ $(id).addEventListener('input', function(){ kotorKh = Date.now(); }); });
+    var penuh = KHATIB_LALAI.map(function(n){ return n[1]; }), ringkasan = KHATIB_LALAI.map(function(n){ return n[0]; });
+    $('op-senarai-khatib').innerHTML = penuh.concat(sej.filter(function(n){ return penuh.indexOf(n) < 0 && ringkasan.indexOf(n) < 0; })).map(function(n){ return '<option value="' + n.replace(/"/g,'&quot;') + '">'; }).join('');
+    ['op-khatib','op-tajuk'].forEach(function(id){ $(id).addEventListener('input', function(){ kotorKh = Date.now(); $('op-kh-sumber').textContent = 'Belum disimpan: tekan Simpan'; $('op-kh-sumber').classList.add('awas'); }); });
     /* Lipat bahagian khutbah: terbuka sendiri hari Jumaat, hari lain ikut pilihan terakhir operator */
-    var det = $('op-khutbah'), jumaat = new Date(bahagian(kini()).kunci + 'T12:00:00+08:00').getUTCDay() === 5, pilih = null;
+    var det = $('op-khutbah'), pilih = null;
+    function hariJumaat(){ return new Date(bahagian(kini()).kunci + 'T12:00:00+08:00').getUTCDay() === 5; }
     try { pilih = localStorage.getItem('mkslb-dock-khutbah'); } catch(e) {}
-    det.open = jumaat || pilih === 'buka';
+    det.open = hariJumaat() || pilih === 'buka';
     det.addEventListener('toggle', function(){ try { localStorage.setItem('mkslb-dock-khutbah', det.open ? 'buka' : 'tutup'); } catch(e) {} });
-    function ringkas(x){
-      $('op-khutbah-ringkas').textContent = 'Khutbah Jumaat' + (x.khatib ? ' · ' + x.khatib : '');
-      [].forEach.call($('op-preset').children, function(bt){ bt.classList.toggle('aktif', bt.textContent === x.khatib); });
-    }
-    $('op-preset').innerHTML = KHATIB_LALAI.map(function(n){ return '<button type="button">' + n + '</button>'; }).join('');
-    [].forEach.call($('op-preset').children, function(bt){
-      bt.onclick = function(){
-        $('op-khatib').value = bt.textContent;
-        hantar({ khatib:bt.textContent, tajuk:$('op-tajuk').value.trim() }, 'Dipapar');
-      };
-    });
-    ringkas(d);
-    tukarHari.push(function(){   /* dock dibiar terbuka: hari baharu = kosongkan yang luput, buka bahagian ini pada hari Jumaat */
-      if (new Date(bahagian(kini()).kunci + 'T12:00:00+08:00').getUTCDay() === 5) det.open = true;
+    function segar(){
+      var k = khKini(), tk = k.takwim, m = k.manual, nota, awas = false;
+      $('op-khutbah-ringkas').textContent = 'Khutbah Jumaat' + (k.khatib ? ' · ' + k.khatib : ''); tandaKhatib('op-preset', k.khatib);
       if (Date.now() - kotorKh < KOTOR_SAH) return;
-      var x = bacaKh(); $('op-khatib').value = x.khatib || ''; $('op-tajuk').value = x.tajuk || ''; ringkas(x);
-    });
-    function hantar(nilai, mesej){
-      kotorKh = 0; nilai.tarikh = bahagian(kini()).kunci;
-      try {
-        localStorage.setItem(KUNCI_KH, JSON.stringify(nilai));
-        if (nilai.khatib) {
-          sej = [nilai.khatib].concat(sej.filter(function(n){ return n !== nilai.khatib; })).slice(0, 8);
-          localStorage.setItem('mkslb-khatib-sejarah', JSON.stringify(sej));
-        }
-      } catch(e) {}
-      if (kanal) kanal.postMessage({ jenis:'khutbah', khatib:nilai.khatib, tajuk:nilai.tajuk });
-      $('op-sah').textContent = mesej + ' · ' + new Date().toLocaleTimeString('ms-MY', { hour:'2-digit', minute:'2-digit' });
-      ringkas(nilai);
+      $('op-khatib').value = k.khatib; $('op-tajuk').value = k.tajuk;
+      var ubah = [m.khatib && 'khatib', (m.tajuk || m.sorokTajuk) && 'tajuk'].filter(Boolean).join(' + ');
+      if (!tk) nota = ubah ? 'Diisi manual' : (TK ? 'Tiada khutbah dalam Takwim hari ini' : 'Memuat Takwim…');
+      else {
+        nota = (tk.esok ? 'Untuk esok. ' : '') + (ubah ? 'Diubah manual: ' + ubah : 'Dari Takwim');
+        if (!k.tajuk && !m.sorokTajuk) { nota += '. Tajuk belum ada: isi dalam Takwim dan Terbit, atau taip di atas'; awas = true; }
+      }
+      $('op-kh-sumber').textContent = nota; $('op-kh-sumber').classList.toggle('awas', awas);
     }
+    function siap(mesej){ kotorKh = 0; tukarSesi.forEach(function(f){ f(); }); $('op-sah').textContent = mesej + ' · ' + new Date().toLocaleTimeString('ms-MY', { hour:'2-digit', minute:'2-digit' }); }
+    butangKhatib('op-preset', function(n){ simpanKh(Date.now() - kotorKh < KOTOR_SAH ? { khatib:n, tajuk:$('op-tajuk').value } : { khatib:n }); siap('Disimpan'); });
     $('op-papar').onclick = function(){
-      hantar({ khatib:$('op-khatib').value.trim(), tajuk:$('op-tajuk').value.trim() }, 'Dipapar');
+      var n = kemasKh($('op-khatib').value);
+      simpanKh({ khatib:n, tajuk:$('op-tajuk').value });
+      if (n && penuh.indexOf(n) < 0) { sej = [n].concat(sej.filter(function(x){ return x !== n; })).slice(0, 8); try { localStorage.setItem('mkslb-khatib-sejarah', JSON.stringify(sej)); } catch(e) {} }
+      siap('Disimpan');
     };
-    $('op-kosong').onclick = function(){ $('op-khatib').value = ''; $('op-tajuk').value = ''; hantar({ khatib:'', tajuk:'' }, 'Dikosongkan'); };
+    $('op-kosong').onclick = function(){ simpanKh(null); muatTakwim(); siap('Ikut Takwim'); };
+    tukarSesi.push(segar); segar();
+    tukarHari.push(function(){ if (hariJumaat()) det.open = true; segar(); });   /* dock dibiar terbuka */
   }
-  if (MOD === 'operator') sediaDockKhutbah();
 
   /* ---------- Lower third MKSLB ---------- */
   var LT_AKTIF = P.get('lt') === '1' && MOD === 'siaran' && GAYA !== 'khutbah' && GAYA !== 'mula';
@@ -843,13 +878,21 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
   /* Isian manual penceramah hanya sah untuk sesi yang sama (tarikh + pagi/petang/malam); sesi lain kembali ikut Takwim */
   function sesiKini(t){ var b = bahagian(t); return b.kunci + (b.h < 12 ? 'P' : b.h < 17 ? 'T' : 'M'); }
   function manualSah(s, t){ return !!(s && s.manual && s.nama && s.sesi === sesiKini(t)); }
+  /* Label lower third: lalai 'Khatib / Imam'. Khatib dan imam berlainan (Raya, kadangkala Jumaat): pilih Khatib atau Imam. Sah hari itu sahaja.
+     'Khatib / Imam' dan 'Khatib' berkongsi nama dengan bahagian Khutbah; 'Imam' ada nama sendiri. */
+  var LABEL_IMAM = ['Khatib / Imam','Khatib','Imam'];
+  function labelImam(t){ var l = ltState && ltState.label; return l && l.tarikh === bahagian(t).kunci && LABEL_IMAM.indexOf(l.v) >= 0 ? l.v : LABEL_IMAM[0]; }
+  function namaImam(t){
+    if (labelImam(t) !== 'Imam') return khKini().khatib;
+    var s = (ltState.slot || {}).imamSolat || {}; return s.tarikh === bahagian(t).kunci ? s.nama || '' : '';
+  }
   function teksLT(slot, t){
     var s = (ltState.slot || {})[slot] || {};
     if (slot === 'penceramah') {
       if (manualSah(s, t)) return { atas:s.nama, bawah:s.tajuk || '' };
       var pt = programTakwim(t); return pt ? { atas:pt.nama, bawah:pt.tajuk } : null;
     }
-    if (slot === 'imam') return s.nama ? { atas:'Khatib / Imam', bawah:s.nama } : null;   /* solat disiar hanya Jumaat & Raya */
+    if (slot === 'imam') { var ni = namaImam(t); return ni ? { atas:labelImam(t), bawah:ni } : null; }   /* solat disiar hanya Jumaat & Raya */
     if (slot === 'bilal') return s.nama ? { atas:'Bilal Bertugas', bawah:s.nama } : null;
     return null;
   }
@@ -873,6 +916,11 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
       void el.offsetWidth;
     }
     el.classList.add('papar');
+  }
+  if (GAYA === 'khutbah') {   /* kotak khatib perlu Takwim dan label */
+    muatTakwim();
+    if (kanal) kanal.addEventListener('message', function(e){ if (e.data && e.data.jenis === 'lt') ltState = e.data.data || {}; });
+    addEventListener('storage', function(e){ if (e.key === KUNCI_LT) ltState = bacaLT(); });
   }
   if (LT_AKTIF) {
     muatTakwim();
@@ -1040,7 +1088,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     var st = bacaLT(); st.slot = st.slot || {};
     var bilalSej = []; try { bilalSej = JSON.parse(localStorage.getItem('mkslb-bilal-sejarah')) || []; } catch(e) {}
     $('lt-senarai-bilal').innerHTML = bilalSej.map(function(n){ return '<option value="' + n.replace(/"/g,'&quot;') + '">'; }).join('');
-    $('lt-imam-preset').innerHTML = KHATIB_LALAI.map(function(n){ return '<button type="button">' + n + '</button>'; }).join('');
+    $('lt-imam-label').innerHTML = LABEL_IMAM.map(function(n){ return '<button type="button">' + n + '</button>'; }).join('');
     $('lt-bilal-preset').innerHTML = BILAL_LALAI.map(function(n){ return '<button type="button">' + n + '</button>'; }).join('');
     var kotor = {};   /* kotak yang sedang ditaip dan belum disimpan */
     function sedangTaip(k){ return !!kotor[k] && Date.now() - kotor[k] < KOTOR_SAH; }
@@ -1057,17 +1105,23 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     }
     function segar(){
       isiPenceramah();
-      if (!sedangTaip('imam')) $('lt-i-nama').value = (st.slot.imam || {}).nama || '';
+      ltState = st;
+      var lb = labelImam(kini()), ni = namaImam(kini()), kh = khKini();
+      if (!sedangTaip('imam')) {
+        $('lt-i-nama').value = ni;
+        $('lt-i-sumber').textContent = lb === 'Imam' ? (ni ? 'Imam solat (hari ini sahaja)' : 'Pilih atau taip nama imam') : !ni ? 'Tiada khatib dalam Takwim hari ini' : kh.manual.khatib ? 'Diubah manual' : 'Dari Takwim' + (kh.takwim && kh.takwim.esok ? ' (untuk esok)' : '');
+      }
+      [].forEach.call($('lt-imam-label').children, function(bt){ bt.classList.toggle('aktif', bt.textContent === lb); });
       if (!sedangTaip('bilal')) $('lt-b-nama').value = (st.slot.bilal || {}).nama || '';
       $('lt-auto').checked = !!st.auto;
       if (st.papar && st.paparSesi !== sesiKini(kini())) st.papar = null;
       ['penceramah','imam','bilal'].forEach(function(k){ $('slot-' + k).classList.toggle('aktif', st.papar === k); });
-      [].forEach.call($('lt-imam-preset').children, function(bt){ bt.classList.toggle('aktif', bt.textContent === (st.slot.imam || {}).nama); });
+      tandaKhatib('lt-imam-preset', ni);
       [].forEach.call($('lt-bilal-preset').children, function(bt){ bt.classList.toggle('aktif', bt.textContent === (st.slot.bilal || {}).nama); });
-      var lab = { penceramah:'Penceramah', imam:'Khatib/Imam', bilal:'Bilal' };
+      var lab = { penceramah:'Penceramah', imam:lb, bilal:'Bilal' };
       $('op-lt-ringkas').textContent = 'Lower third' + (st.papar ? ' · ' + lab[st.papar] + ' dipapar' : (st.auto ? ' · auto 5 minit' : ''));
     }
-    function hantar(mesej){ simpanLT(st); ltState = st; segar(); $('lt-sah').textContent = mesej + ' · ' + new Date().toLocaleTimeString('ms-MY', { hour:'2-digit', minute:'2-digit' }); }
+    function hantar(mesej){ simpanLT(st); ltState = st; tukarSesi.forEach(function(f){ f(); }); $('lt-sah').textContent = mesej + ' · ' + new Date().toLocaleTimeString('ms-MY', { hour:'2-digit', minute:'2-digit' }); }
     function ambilPenceramah(){
       var pt = programTakwim(kini()), n = $('lt-p-nama').value.trim(), tj = $('lt-p-tajuk').value.trim();
       var manual = !!n && (!pt || n !== pt.nama || tj !== pt.tajuk);   /* nama kosong = ikut Takwim */
@@ -1081,7 +1135,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
         if (!ada) { $('lt-sah').textContent = 'Belum dipapar: isi nama dahulu'; $(k === 'penceramah' ? 'lt-p-nama' : k === 'imam' ? 'lt-i-nama' : 'lt-b-nama').focus(); return; }
         kotor[k] = 0;
         if (k === 'penceramah') ambilPenceramah();
-        if (k === 'imam') st.slot.imam = { nama:$('lt-i-nama').value.trim() };
+        if (k === 'imam') simpanImam($('lt-i-nama').value.trim());
         if (k === 'bilal') {
           var nb = $('lt-b-nama').value.trim(); st.slot.bilal = { nama:nb };
           if (nb) { bilalSej = [nb].concat(bilalSej.filter(function(x){ return x !== nb; })).slice(0, 8); try { localStorage.setItem('mkslb-bilal-sejarah', JSON.stringify(bilalSej)); } catch(e) {} }
@@ -1089,8 +1143,13 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
         st.papar = k; st.paparSesi = sesiKini(kini()); hantar('Dipapar');
       };
     });
-    [].forEach.call($('lt-imam-preset').children, function(bt){
-      bt.onclick = function(){ $('lt-i-nama').value = bt.textContent; kotor.imam = 0; st.slot.imam = { nama:bt.textContent }; st.papar = 'imam'; st.paparSesi = sesiKini(kini()); hantar('Dipapar'); };
+    function simpanImam(n){   /* nama khatib dikongsi dengan bahagian Khutbah; nama imam disimpan berasingan */
+      kotor.imam = 0; ltState = st;
+      if (labelImam(kini()) === 'Imam') st.slot.imamSolat = { nama:n, tarikh:bahagian(kini()).kunci }; else simpanKh({ khatib:n });
+    }
+    butangKhatib('lt-imam-preset', function(n){ simpanImam(n); st.papar = 'imam'; st.paparSesi = sesiKini(kini()); hantar('Dipapar'); });
+    [].forEach.call($('lt-imam-label').children, function(bt){
+      bt.onclick = function(){ kotor.imam = 0; st.label = { v:bt.textContent, tarikh:bahagian(kini()).kunci }; hantar('Label: ' + bt.textContent); };
     });
     [].forEach.call($('lt-bilal-preset').children, function(bt){
       bt.onclick = function(){ $('lt-b-nama').value = bt.textContent; kotor.bilal = 0; st.slot.bilal = { nama:bt.textContent }; st.papar = 'bilal'; st.paparSesi = sesiKini(kini()); hantar('Dipapar'); };
@@ -1104,7 +1163,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     /* Takwim siap dimuat selepas fetch: kemas kini sekali */
     var cuba = 0, tunggu = setInterval(function(){ cuba++; if (TK || cuba > 20) { clearInterval(tunggu); if (!manualSah(st.slot.penceramah, kini())) isiPenceramah(); } }, 500);
   }
-  if (MOD === 'operator') sediaDockLT();
+  if (MOD === 'operator') { sediaDockKhutbah(); sediaDockLT(); }   /* selepas cache Takwim dibaca */
 
   /* ---------- Ticker terbina (overlay ↔ dock) ----------
      Keadaan: { teks:[…]|null, sorok:bool }. teks null = teks asal di bawah. Tidak luput bila sesi bertukar.
@@ -1129,7 +1188,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     if (!(sela > 0 && sela < 250)) return;
     tikJum += sela; if (++tikBil < 100) return;
     var f = Math.round(1000 * tikBil / tikJum); tikJum = tikBil = 0;
-    var sah = f === tikDuga; tikDuga = f; if (!sah || f === tikFps) return;
+    var sah = f === tikDuga; tikDuga = f; if (!sah || Math.abs(f - tikFps) < 2) return;   /* beza 1 = PC sibuk seketika, bukan FPS baharu */
     tikFps = Math.min(240, Math.max(5, f)); try { localStorage.setItem(KUNCI_FPS, tikFps); } catch(e) {} selarasTik();
   }
   function bingkaiTik(ts){
@@ -1197,7 +1256,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
   /* ---------- Dock: segar semula bila sesi, hari atau data Takwim berubah ---------- */
   var sesiDock = null, hariDock = null;
   function semakDock(t, b){
-    var pt = programTakwim(t), sg = sesiKini(t) + '|' + (pt ? pt.nama + '|' + pt.tajuk : '');
+    var pt = programTakwim(t), jt = jumaatTakwim(t), sg = sesiKini(t) + '|' + !!TK + '|' + (pt ? pt.nama + '|' + pt.tajuk : '') + '|' + (jt ? jt.khatib + '|' + jt.tajuk : '');
     if (sesiDock !== null && sg !== sesiDock) tukarSesi.forEach(function(f){ f(); });
     if (hariDock !== null && b.kunci !== hariDock) tukarHari.forEach(function(f){ f(); });
     sesiDock = sg; hariDock = b.kunci;
@@ -1230,7 +1289,7 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
     if (!sedangMuat && Date.now() >= cubaPada && (kunciData !== b.kunci || Date.now() - akhirMuat > (data ? 3600000 : 60000))) muat();
     var k = keadaan(t, MOD === 'siaran');
     if (MOD === 'operator') { lukisOperator(t, b, k); semakDock(t, b); lukisDockMula(t, b); } else { lukisSiaran(t, b, k); lukisQR(b, k); lukisLT(t, b); }
-    if (Date.now() - tkMuat > 1800000 && (LT_AKTIF || GAYA === 'mula' || MOD === 'operator')) muatTakwim();
+    if (Date.now() - tkMuat > 600000 && (LT_AKTIF || GAYA === 'mula' || GAYA === 'khutbah' || MOD === 'operator')) muatTakwim();
   }
   addEventListener('resize', skala); skala();
   muat(); detik();
