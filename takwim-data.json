@@ -220,12 +220,19 @@
      "photo": ""
     },
     "talaqqi": {
-     "minggu": [],
-     "gelaran": "Ustazah",
-     "nama": "",
-     "penuh": "",
-     "photo": "",
-     "tajuk": {}
+     "minggu": [
+      2,
+      3
+     ],
+     "gelaran": "Usth",
+     "nama": "Hanis",
+     "penuh": "Hanis Humaira",
+     "photo": "hanis",
+     "tajuk": {
+      "9": "Makhraj & Sifat Huruf",
+      "16": "Makhraj & Sifat Huruf"
+     },
+     "key": "hanis"
     },
     "tpl": {
      "0": {
