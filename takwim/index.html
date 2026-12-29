@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Takwim Pengimarahan — MKSLB</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="takwim-versi" content="20261223.1124">
+<meta name="takwim-versi" content="20261229.1028">
 
 <!-- ════════════════════════════════════════════════════════════════════════
      TAKWIM PENGIMARAHAN — Masjid Kampung Sungai Lang Baru  ·  v3
@@ -1647,11 +1647,11 @@ function logoDataUrl(){
   const v=getComputedStyle(document.documentElement).getPropertyValue("--logo-img");
   const mt=v.match(/url\(["']?(data:[^"')]+)["']?\)/); return mt?mt[1]:"";
 }
-function studioImages(ev){                         /* susunan ikut kebiasaan: logo, QR, hero */
+function studioImages(ev){                         /* susunan ikut kebiasaan: logo, hero */
   const imgs=[], lg=logoDataUrl();
   if(lg) imgs.push({ name:"logo-mkslb.png", url:lg, role:"element", pos:"top-center", size:"small", detail:"LOGO UTAMA PADA POSTER." });
-  const qr=photoSrc("qr-infaq");
-  if(PHOTOS["qr-infaq"] && qr.startsWith("data:")) imgs.push({ name:"qr-infaq.png", url:qr, role:"element", pos:"auto", size:"auto", detail:"QR INFAQ." });
+  /* 29 Dis (Adib): QR infaq tidak lagi dihantar ke poster; nombor akaun masjid kekal dalam blok infaq (preset Studio).
+     Foto qr-infaq kekal dalam 🖼️ Foto Ustaz jika perlu semula. */
   if(hasPhoto(ev)) imgs.push({ name:(ev.photo||"penceramah")+".png", url:photoSrc(ev.photo), role:"element", pos:"middle-left", size:"hero",
     detail:'HERO UTAMA PADA POSTER. TEXT PADA FOTO,\n"'+(ev.khutbah?"KHATIB & IMAM":"BERSAMA")+' : '+namaPenuh(ev)+'"'
       +(ev.jawatan?'\nDI BAWAH NAMA (BARIS BERASINGAN, SAIZ LEBIH KECIL), "'+UP(ev.jawatan)+'"':'') });
