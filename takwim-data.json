@@ -211,13 +211,15 @@
      "penuh": "Mohd Amiro Safwan bin Mohd Kamil"
     },
     "dhuha": {
-     "rabu": 3
+     "rabu": 0
     },
     "zohor": {
      "jumaat": 0,
-     "gelaran": "Ust",
-     "nama": "",
-     "photo": ""
+     "gelaran": "Usth",
+     "nama": "Shamsiah",
+     "photo": "shamsiah",
+     "key": "shamsiah",
+     "penuh": "Shamsiah binti Husin"
     },
     "talaqqi": {
      "minggu": [
@@ -1314,6 +1316,28 @@
      "gelaran": "IPD",
      "nama": "Kuala Langat",
      "photo": ""
+    }
+   }
+  },
+  "pagi": {
+   "2027-1": {
+    "19": {
+     "jenis": "dhuha",
+     "gelaran": "Ust",
+     "nama": "Sharif",
+     "key": "sharif",
+     "photo": "sharif"
+    },
+    "25": {
+     "jenis": "lain",
+     "gelaran": "Usth",
+     "nama": "Shamsiah",
+     "tajuk": "Solat Sunat Tasbih dan Tazkirah",
+     "label": "Taz. Muslimat",
+     "muslimat": true,
+     "key": "shamsiah",
+     "photo": "shamsiah",
+     "masa": "08:30"
     }
    }
   },
