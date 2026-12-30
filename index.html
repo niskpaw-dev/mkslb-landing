@@ -1095,6 +1095,7 @@
           const nm=((P.gelaran||"Ust")+" "+P.nama).trim(), dh=P.jenis==="dhuha";
           const parts=[{title:dh?"K. Dhuha":(P.label||P.tajuk||"Program Pagi"),name:nm,waktu:P.masa?fmtJam(P.masa):(dh?WAKTU.dhuha:"Pagi")}];
           if(base.kind==="split") parts.push(...base.parts);
+          else if(base.kind==="kahfi") parts.push({title:"Bacaan Kahfi, Yasin & Doa Selamat",name:"",waktu:WAKTU.kahfi,jenis:"kahfi",utama:true});   /* Khamis malam kekal */
           else if(base.kind==="lec") parts.push({title:base.title,name:base.name,waktu:WAKTU[base.jenis]||"",jenis:base.jenis,utama:true});
           else if(base.kind==="tangguh") parts.push({title:"Ditangguhkan",name:lecShort(base.asal),waktu:"",tangguh:true});
           return{kind:"split",parts}; } }

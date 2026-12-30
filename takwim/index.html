@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Takwim Pengimarahan — MKSLB</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="takwim-versi" content="20261230.2018">
+<meta name="takwim-versi" content="20261230.2024">
 
 <!-- ════════════════════════════════════════════════════════════════════════
      TAKWIM PENGIMARAHAN — Masjid Kampung Sungai Lang Baru  ·  v3
@@ -213,6 +213,8 @@ button.danger{ background:#6e2b2b; color:#f7dcdc; border:1px solid #8a3a3a; }
 .cell.split .halves{ position:absolute; inset:0; z-index:1; display:flex; }
 .cell.split .half.subuh{ background:linear-gradient(135deg,var(--subuh-a),var(--subuh-b)); }   /* Ahad: Kuliah Subuh biru + Halaqah pink */
 .cell.split .half{ position:relative; flex:1; }
+.cell.split .half.kahfi{ background:linear-gradient(135deg,var(--kahfi-a),var(--kahfi-b)); }   /* Khamis: program pagi + Malam Mustajab Doa */
+.cell.split .half.kahfi .yasin{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:'Amiri',serif; font-weight:700; font-size:78px; line-height:1; color:#fff; padding-top:14px; }
 .cell.split .half + .half::before{ content:""; position:absolute; left:0; top:18%; bottom:18%; width:2px; background:rgba(255,255,255,.35); }
 .cell.split .photo{ height:80%; left:50%; transform:translateX(-50%); }
 .cell.split .half .cap{ position:absolute; bottom:14px; left:14px; right:14px; z-index:3; text-shadow:0 1px 4px rgba(0,0,0,.35); }
@@ -1213,6 +1215,7 @@ function resolveCellFor(y,m,d,ignoreOv){
     const ex=pagiExtras(y,m,d);
     if(!ex.length || base.kind==="khas") return base;
     const parts=[...ex];
+    if(base.kind==="kahfi") parts.push({title:"Malam Mustajab Doa",name:"",photo:"",jenis:"kahfi",kahfi:true});   /* Khamis malam kekal */
     if(base.kind==="split") parts.push(...base.parts);
     else if(base.kind==="lecture") parts.push({title:base.title,label:base.label,name:base.name,photo:base.photo,ganti:base.ganti,penuh:base.penuh,jenis:base.jenis,sub:base.sub});
     else if(base.kind==="tangguh") parts.push({title:"Ditangguhkan",name:describeShort(base.asal),photo:"",tangguh:true,asal:base.asal,sebab:base.sebab});
@@ -1250,7 +1253,7 @@ function describeContent(c){
   if(c.kind==="tangguh") return "Ditangguhkan — "+describeShort(c.asal)+(c.sebab?" ("+c.sebab+")":"");
   if(c.kind==="lecture") return ((c.label||c.title)?(c.label||c.title)+" — ":"")+c.name;
   if(c.kind==="kahfi")   return "Bacaan Kahfi / Yasin (يس)";
-  if(c.kind==="split")   return c.parts.map(p=>(p.label||p.title)+" — "+p.name).join("  +  ");
+  if(c.kind==="split")   return c.parts.map(p=>(p.label||p.title)+(p.name?" — "+p.name:"")).join("  +  ");
   if(c.kind==="khas")    return "Hari khas: "+c.text;
   return "Kosong";
 }
@@ -1283,7 +1286,7 @@ function renderCell(slot){
   switch(content.kind){
     case "kahfi": return `<div class="cell kahfi" ${dd}>${date}<div class="yasin">يس</div></div>`;
     case "split":{
-      const half=(h)=> `<div class="half${h.jenis==="subuh"?" subuh":""}">${photoTag(h.photo)}<div class="cap"><div class="title">${h.label||h.title}</div><div class="name">${h.name}</div></div></div>`;
+      const half=(h)=> h.kahfi?`<div class="half kahfi"><div class="yasin">يس</div></div>`:`<div class="half${h.jenis==="subuh"?" subuh":""}">${photoTag(h.photo)}<div class="cap"><div class="title">${h.label||h.title}</div><div class="name">${h.name}</div></div></div>`;
       if(content.parts.length>2){   /* 3 acara: senarai bertindan, tanpa foto — kekal terbaca di TV */
         const it=(h)=> `<div class="sitem"><div class="title">${h.label||h.title}</div><div class="name">${h.name}</div></div>`;
         return `<div class="cell split maghrib split3" ${dd}>${date}<div class="stack">${content.parts.map(it).join("")}</div></div>`; }
@@ -1673,12 +1676,13 @@ function eventsFor(y,m,d){
       waktu:fmtJam(p.masa)||"Pagi", muslimat:!!p.muslimat, jamuan:"", pagi:true }; };
   const tangguhEvs=(A,sebab)=>{ const L=A.kind==="lecture"?[fromPart(A,A.jenis)]:A.kind==="split"?A.parts.filter(q=>!q.extra).map(q=>fromPart(q,"maghrib")):[];
     return L.map(ev=>({...ev, tangguh:true, sebab, title:ev.title})); };
-  if(c.kind==="lecture") out.push(fromBase(c,c.jenis));
-  else if(c.kind==="split") c.parts.forEach(p=>{ if(p.tangguh) out.push(...tangguhEvs(p.asal,p.sebab)); else out.push(fromBase(p,p.jenis==="subuh"?"subuh":"maghrib")); });
-  else if(c.kind==="tangguh") out.push(...tangguhEvs(c.asal,c.sebab));
-  else if(c.kind==="kahfi") out.push({title:"Malam Mustajab Doa",tajuk:"Malam Mustajab Doa",     /* ikut preset skill MKSLB Poster Builder */
+  const kahfiEv=()=>({title:"Malam Mustajab Doa",tajuk:"Malam Mustajab Doa",
     sub:"Bacaan Surah Kahfi, Yasin, Tahlil dan Doa Selamat",
     name:"Imam Bertugas",penuh:"Imam Bertugas",photo:"",waktu:jamKuliah(y,m,d,"maghrib")||"Selepas Maghrib",muslimat:false,jamuan:"Jamuan Ringan Disediakan"});
+  if(c.kind==="lecture") out.push(fromBase(c,c.jenis));
+  else if(c.kind==="split") c.parts.forEach(p=>{ if(p.kahfi) out.push(sesi(kahfiEv())); else if(p.tangguh) out.push(...tangguhEvs(p.asal,p.sebab)); else out.push(fromBase(p,p.jenis==="subuh"?"subuh":"maghrib")); });
+  else if(c.kind==="tangguh") out.push(...tangguhEvs(c.asal,c.sebab));
+  else if(c.kind==="kahfi") out.push(kahfiEv());
   else if(c.kind==="khas" && c.text){ const K=c.khas||{};
     out.push({title:c.text,tajuk:c.text,sub:K.sub||"",name:K.penceramah||"",penuh:K.penceramah||"",photo:K.photo||"",
       waktu:fmtJam(K.masa),lokasi:K.lokasi||"",muslimat:!!K.muslimat,jamuan:K.jamuan||"",khas:true}); }
