@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="overlay-versi" content="20261230.1">
+<meta name="overlay-versi" content="20261230.2">
 <title>Overlay Siaran MKSLB</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -864,13 +864,16 @@ html.mod-operator,.mod-operator body{overflow-y:auto;overflow-x:hidden}   /* doc
       if (hk && U[hk] && !(ov && ov.type === 'khas')) calon.push({ jenis:'halaqah', nama:namaPaparan(hk, U[hk].g, U[hk].n), tajuk:TAJUK_PENUH[hk] || hq.t || U[hk].s || '' }); }
     var dh = bl.dhuha || TK.dhuha;
     if (wd === 3 && dh && dh.rabu === o) { var sk = T.dhuha || 'sharif'; if (U[sk]) calon.push({ jenis:'dhuha', nama:namaPaparan(sk, U[sk].g, U[sk].n), tajuk:TAJUK_DHUHA }); }
-    var pg = ((TK.pagi || {})[y + '-' + m] || {})[d];   /* program pagi ikut tarikh (Isnin–Khamis) */
-    if (pg && pg.nama && wd >= 1 && wd <= 4 && !(ov && ov.type === 'khas'))
-      calon.push({ jenis:pg.jenis === 'dhuha' ? 'dhuha' : 'pagi', nama:namaPaparan(pg.key || null, pg.gelaran, pg.nama), tajuk:pg.jenis === 'dhuha' ? TAJUK_DHUHA : (pg.tajuk || '') });
+    var pg = ((TK.pagi || {})[y + '-' + m] || {})[d];   /* program pagi ikut tarikh (semua hari) */
+    var pgC = null;
+    if (pg && pg.nama && !(ov && ov.type === 'khas'))
+      calon.push(pgC = { jenis:pg.jenis === 'dhuha' ? 'dhuha' : 'pagi', nama:namaPaparan(pg.key || null, pg.gelaran, pg.nama), tajuk:pg.jenis === 'dhuha' ? TAJUK_DHUHA : (pg.tajuk || '') });
     var pd = bl.perdana || TK.perdana;
     if (wd === 6 && pd && pd.sabtu === o && (pd.ceramah || pd.photo) && !ov) calon.push({ jenis:'perdana', nama:pd.penuh ? ((GELARAN[pd.gelaran] || pd.gelaran || 'Ustaz') + ' ' + pd.penuh) : namaPaparan(null, pd.gelaran, pd.ceramah), tajuk:((pd.tajuk || {})[d] || '').trim() || 'Kuliah Perdana' });   /* tajuk sesi dari Takwim (Tajuk Perdana) */
     /* pilih ikut masa: pagi (subuh/dhuha), malam (maghrib/halaqah/perdana) */
     var pagi = b.h < 12;
+    /* program pagi ambil alih daripada Kuliah Subuh 45 minit sebelum masanya */
+    if (pgC && pagi) { var pm = /^(\d{1,2}):(\d{2})$/.exec(pg.masa || '09:00'), kini = +b.h * 60 + b.m; if (kini >= +pm[1] * 60 + +pm[2] - 45) return pgC; }
     for (var i = 0; i < calon.length; i++) {
       var j = calon[i].jenis, isPagi = (j === 'subuh' || j === 'dhuha' || j === 'talaqqi' || j === 'pagi');
       if (pagi === isPagi && !(b.h >= 12 && b.h < 17)) return calon[i];

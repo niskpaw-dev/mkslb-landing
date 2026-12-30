@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Takwim Pengimarahan — MKSLB</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="takwim-versi" content="20261230.2024">
+<meta name="takwim-versi" content="20261230.2043">
 
 <!-- ════════════════════════════════════════════════════════════════════════
      TAKWIM PENGIMARAHAN — Masjid Kampung Sungai Lang Baru  ·  v3
@@ -630,7 +630,7 @@ button.danger{ background:#6e2b2b; color:#f7dcdc; border:1px solid #8a3a3a; }
       </div>
     </div>
     <div class="msec tzsec hidden" id="secPagi">
-      <label class="tzhead"><input type="checkbox" id="mPagiOn"> <b>☀️ Ada program pagi pada tarikh ini</b> <small>(sel dikongsi: program pagi + kuliah Maghrib kekal)</small></label>
+      <label class="tzhead"><input type="checkbox" id="mPagiOn"> <b>☀️ Ada program pagi pada tarikh ini</b> <small>(sel dikongsi: program sedia ada hari ini kekal)</small></label>
       <div id="pagiFields">
         <div class="row"><span class="lbl">Jenis</span><select id="mPagiJenis" style="flex:1"><option value="dhuha">Kuliah Dhuha Muslimat</option><option value="lain">Program lain</option></select></div>
         <div class="row" id="mPagiTajukRow"><span class="lbl">Tajuk</span><input id="mPagiTajuk" style="flex:1" placeholder="Tajuk penuh (poster) — cth: Solat Sunat Tasbih &amp; Tazkirah"></div>
@@ -1044,7 +1044,7 @@ function fmtJam(hhmm){                     /* "20:15" → "8.15 MALAM"; 1.00 ten
 const LOKASI_ASAL="Masjid Kampung Sungai Lang Baru";
 /* Tazkirah Jumaat — per tarikh (tak tentu, ikut jadual penceramah) */
 const getTzFor=(y,m)=> (STATE.tazkirah||{})[ovKey(y,m)] || {};
-/* Program pagi ikut tarikh (30 Dis): Isnin–Khamis, sel dikongsi dengan kuliah Maghrib — seperti Tazkirah Jumaat.
+/* Program pagi ikut tarikh (30 Dis): semua hari, sel dikongsi dengan program sedia ada — seperti Tazkirah Jumaat.
    STATE.pagi["Y-M"][d] = { jenis:"dhuha"|"lain", tajuk?, key?, gelaran, nama, photo?, masa?("HH:MM"), muslimat? } */
 const getPagiFor=(y,m)=> (STATE.pagi||{})[ovKey(y,m)] || {};
 function setPagiFor(y,m,d,pg){
@@ -1202,25 +1202,14 @@ function sundayExtras(y,m,d){
   return [{ title:c.title, name:c.name, photo:c.photo, jenis:"halaqah", extra:true }];
 }
 function pagiExtras(y,m,d){
-  const wd=new Date(y,m-1,d).getDay(); if(wd<1 || wd>4) return [];
   const P=getPagiFor(y,m)[d]; if(!P || !P.nama) return [];
   const name=((P.gelaran||"Ust")+" "+P.nama).trim(), U=P.key?USTAZ[P.key]:null;
   if(P.jenis==="dhuha") return [{ title:"K. Dhuha", name, photo:P.photo||"", penuh:U&&U.penuh||"", jenis:"dhuha", masa:P.masa||"", extra:true, pagi:true }];
   return [{ title:P.tajuk||"Program Pagi", label:P.label||P.tajuk||"Program Pagi", name, photo:P.photo||"", penuh:U&&U.penuh||"", jenis:"pagi",
             masa:P.masa||"", muslimat:!!P.muslimat, extra:true, pagi:true }];
 }
-function resolveCellFor(y,m,d,ignoreOv){
+function resolveTanpaPagi(y,m,d,ignoreOv){
   const base=baseCellFor(y,m,d,ignoreOv), wd=new Date(y,m-1,d).getDay();
-  if(!ignoreOv && wd>=1 && wd<=4){                       /* program pagi dulu, kemudian sel asas (Maghrib) */
-    const ex=pagiExtras(y,m,d);
-    if(!ex.length || base.kind==="khas") return base;
-    const parts=[...ex];
-    if(base.kind==="kahfi") parts.push({title:"Malam Mustajab Doa",name:"",photo:"",jenis:"kahfi",kahfi:true});   /* Khamis malam kekal */
-    if(base.kind==="split") parts.push(...base.parts);
-    else if(base.kind==="lecture") parts.push({title:base.title,label:base.label,name:base.name,photo:base.photo,ganti:base.ganti,penuh:base.penuh,jenis:base.jenis,sub:base.sub});
-    else if(base.kind==="tangguh") parts.push({title:"Ditangguhkan",name:describeShort(base.asal),photo:"",tangguh:true,asal:base.asal,sebab:base.sebab});
-    return parts.length===1 ? { kind:"lecture", ...parts[0] } : { kind:"split", parts };
-  }
   if(!ignoreOv && wd===0){
     const ex=sundayExtras(y,m,d);
     if(!ex.length || base.kind==="khas") return base;      // hari khas menang (seluruh hari)
@@ -1238,6 +1227,21 @@ function resolveCellFor(y,m,d,ignoreOv){
   if(base.kind==="tangguh") parts.push({title:"Ditangguhkan",name:describeShort(base.asal),photo:"",tangguh:true,asal:base.asal,sebab:base.sebab});
   if(parts.length===1) return { kind:"lecture", jenis:wd===6?"talaqqi":"maghrib", ...parts[0] };
   return { kind:"split", parts };
+}
+/* Program pagi (☀️) boleh ditambah pada mana-mana hari (30 Dis): program sedia ada kekal, susunan ikut masa —
+   Kuliah Subuh → program pagi → Tazkirah / Zohor / Maghrib. Talaqqi (9.00) dulu jika program pagi selepas 9.00. Hari khas menang. */
+function resolveCellFor(y,m,d,ignoreOv){
+  const c=resolveTanpaPagi(y,m,d,ignoreOv); if(ignoreOv) return c;
+  const ex=pagiExtras(y,m,d); if(!ex.length || c.kind==="khas") return c;
+  let parts=[];
+  if(c.kind==="split") parts=c.parts.slice();
+  else if(c.kind==="lecture"){ const {kind,...q}=c; if(q.title==="Kuliah Subuh") q.label="K. Subuh"; parts=[q]; }
+  else if(c.kind==="tangguh") parts=[{title:"Ditangguhkan",name:describeShort(c.asal),photo:"",tangguh:true,asal:c.asal,sebab:c.sebab}];
+  else if(c.kind==="kahfi") parts=[{title:"Malam Mustajab Doa",name:"",photo:"",jenis:"kahfi",kahfi:true}];   /* Khamis malam kekal */
+  const lewat=(ex[0].masa||"09:00")>"09:00", awal=q=> q.jenis==="subuh" || (q.tangguh && q.asal && q.asal.jenis==="subuh") || (lewat && q.title==="Talaqqi");
+  let n=0; while(n<parts.length && awal(parts[n])) n++;
+  parts.splice(n,0,...ex);
+  return parts.length===1 ? { kind:"lecture", ...parts[0] } : { kind:"split", parts };
 }
 const resolveCell=(d,ig)=> resolveCellFor(STATE.tahun,STATE.bulan,d,ig);
 
@@ -1554,10 +1558,10 @@ function openModal(y,m,d){
     fillPhotoSelect($("mTzFoto"),(tz&&tz.photo)||"");
     $("tzFields").classList.toggle("off",!tz);
   }
-  /* Program pagi — Isnin hingga Khamis */
-  const isPagiHari=(wd>=1 && wd<=4), pg=getPagiFor(y,m)[d];
-  $("secPagi").classList.toggle("hidden",!isPagiHari);
-  if(isPagiHari){
+  /* Program pagi — semua hari */
+  const pg=getPagiFor(y,m)[d];
+  $("secPagi").classList.remove("hidden");
+  {
     $("mPagiOn").checked=!!pg;
     $("mPagiJenis").value=(pg&&pg.jenis)||"dhuha";
     $("mPagiTajuk").value=(pg&&pg.tajuk)||"";
@@ -1692,7 +1696,7 @@ function eventsFor(y,m,d){
     const z=jamZohor(y,m,d);
     const ev={ title:"Khutbah & Solat Jumaat", tajuk:"Khutbah dan Solat Jumaat", sub:kh.tajuk, name:kh.label, penuh:kh.penuh,
       photo:kh.photo, jawatan:kh.jawatan||"", waktu:z, waktuPrefix:"", muslimat:false, jamuan:"", khutbah:true };
-    const i=out.length && out[0].title==="Tazkirah Jumaat" ? 1 : 0;
+    let i=0; while(i<out.length && (out[i].pagi || out[i].title==="Tazkirah Jumaat")) i++;   /* selepas program pagi & Tazkirah */
     out.splice(i,0,ev);
   }
   return out;
@@ -2747,8 +2751,7 @@ function wireModal(){
       setSesi(y,m,d,Object.keys(S).length?S:null); saveState(); }
     else { setSesi(y,m,d,null); saveState(); }
     if(mode==="kosong") setOvFor(y,m,d,{type:"kosong"});
-    { const wdS=new Date(y,m-1,d).getDay();
-      if(wdS>=1 && wdS<=4){
+    { {
         const nama=$("mPagiNama").value.trim(), jenis=$("mPagiJenis").value, tajuk=$("mPagiTajuk").value.trim();
         if($("mPagiOn").checked && nama && (jenis==="dhuha" || tajuk)){
           const pg={ jenis, gelaran:$("mPagiGel").value.trim()||"Ust", nama };

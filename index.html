@@ -1087,18 +1087,8 @@
     }
     /* Tazkirah Jumaat (per tarikh): Tazkirah dulu, kuliah Maghrib selepasnya */
     /* Jumaat ikut urutan masa: Tazkirah (sebelum Jumaat) → Zohor Muslimat → kuliah Maghrib */
-    function resolve(y,m,d){
+    function resolveTanpaPagi(y,m,d){
       const base=baseResolve(y,m,d), wd=new Date(Date.UTC(y,m-1,d)).getUTCDay();
-      /* Program pagi ikut tarikh (Isnin–Khamis, 30 Dis): kad dikongsi dengan kuliah Maghrib */
-      if(wd>=1 && wd<=4){ const P=((TK_S.pagi||{})[y+"-"+m]||{})[d];
-        if(P && P.nama && base.kind!=="khas"){
-          const nm=((P.gelaran||"Ust")+" "+P.nama).trim(), dh=P.jenis==="dhuha";
-          const parts=[{title:dh?"K. Dhuha":(P.label||P.tajuk||"Program Pagi"),name:nm,waktu:P.masa?fmtJam(P.masa):(dh?WAKTU.dhuha:"Pagi")}];
-          if(base.kind==="split") parts.push(...base.parts);
-          else if(base.kind==="kahfi") parts.push({title:"Bacaan Kahfi, Yasin & Doa Selamat",name:"",waktu:WAKTU.kahfi,jenis:"kahfi",utama:true});   /* Khamis malam kekal */
-          else if(base.kind==="lec") parts.push({title:base.title,name:base.name,waktu:WAKTU[base.jenis]||"",jenis:base.jenis,utama:true});
-          else if(base.kind==="tangguh") parts.push({title:"Ditangguhkan",name:lecShort(base.asal),waktu:"",tangguh:true});
-          return{kind:"split",parts}; } }
       /* Ahad (mulai Jan 2027, tpl.halaqah 0): Kuliah Subuh (pagi) berkongsi kad dengan Halaqah (malam); tukar/tangguh kena Kuliah Subuh sahaja */
       if(wd===0){ const TT=((TK_S.bulanan||{})[y+"-"+m]||{}).tpl||TK_T, H=TT[5]||{}, k=TT.halaqah===0?(H.p||{})[occ(d)]:null, u=k?TK_U[k]:null;
         if(!u||base.kind==="khas") return base;
@@ -1124,6 +1114,21 @@
       if(base.kind==="lec") parts.push({title:base.title,name:base.name,waktu:WAKTU[base.jenis]||"",jenis:base.jenis,utama:true});
       if(base.kind==="tangguh") parts.push({title:"Ditangguhkan",name:lecShort(base.asal),waktu:"",tangguh:true});
       if(parts.length===1) return{kind:"lec",jenis:parts[0].jenis,title:parts[0].title,name:parts[0].name};
+      return{kind:"split",parts};
+    }
+    /* Program pagi ikut tarikh (semua hari, 30 Dis): program sedia ada kekal, susunan ikut masa — sama dengan Takwim */
+    function resolve(y,m,d){
+      const c=resolveTanpaPagi(y,m,d), P=((TK_S.pagi||{})[y+"-"+m]||{})[d], wd=new Date(Date.UTC(y,m-1,d)).getUTCDay();
+      if(!P||!P.nama||c.kind==="khas") return c;
+      const dh=P.jenis==="dhuha", pg={title:dh?"K. Dhuha":(P.label||P.tajuk||"Program Pagi"),name:((P.gelaran||"Ust")+" "+P.nama).trim(),waktu:P.masa?fmtJam(P.masa):(dh?WAKTU.dhuha:"Pagi")};
+      let parts=[];
+      if(c.kind==="split") parts=c.parts.slice();
+      else if(c.kind==="kahfi") parts=[{title:"Bacaan Kahfi, Yasin & Doa Selamat",name:"",waktu:WAKTU.kahfi,jenis:"kahfi",utama:true}];
+      else if(c.kind==="lec") parts=[{title:c.title,name:c.name,waktu:WAKTU[c.jenis]||"",jenis:c.jenis,utama:!["talaqqi","tazkirah","zohor"].includes(c.jenis)&&!(wd===0&&c.jenis==="halaqah")}];
+      else if(c.kind==="tangguh") parts=[{title:"Ditangguhkan",name:lecShort(c.asal),waktu:"",tangguh:true}];
+      const lewat=(P.masa||"09:00")>"09:00", awal=q=> q.jenis==="subuh"||(wd===0&&q.tangguh)||(lewat&&q.jenis==="talaqqi");
+      let n=0; while(n<parts.length&&awal(parts[n])) n++;
+      parts.splice(n,0,pg);
       return{kind:"split",parts};
     }
     const TK_API='https://apiwaktusolatsgr03.vercel.app/api/waktu-solat?today';
