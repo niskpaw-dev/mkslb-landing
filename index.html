@@ -1089,6 +1089,15 @@
     /* Jumaat ikut urutan masa: Tazkirah (sebelum Jumaat) → Zohor Muslimat → kuliah Maghrib */
     function resolve(y,m,d){
       const base=baseResolve(y,m,d), wd=new Date(Date.UTC(y,m-1,d)).getUTCDay();
+      /* Program pagi ikut tarikh (Isnin–Khamis, 30 Dis): kad dikongsi dengan kuliah Maghrib */
+      if(wd>=1 && wd<=4){ const P=((TK_S.pagi||{})[y+"-"+m]||{})[d];
+        if(P && P.nama && base.kind!=="khas"){
+          const nm=((P.gelaran||"Ust")+" "+P.nama).trim(), dh=P.jenis==="dhuha";
+          const parts=[{title:dh?"K. Dhuha":(P.label||P.tajuk||"Program Pagi"),name:nm,waktu:P.masa?fmtJam(P.masa):(dh?WAKTU.dhuha:"Pagi")}];
+          if(base.kind==="split") parts.push(...base.parts);
+          else if(base.kind==="lec") parts.push({title:base.title,name:base.name,waktu:WAKTU[base.jenis]||"",jenis:base.jenis,utama:true});
+          else if(base.kind==="tangguh") parts.push({title:"Ditangguhkan",name:lecShort(base.asal),waktu:"",tangguh:true});
+          return{kind:"split",parts}; } }
       /* Ahad (mulai Jan 2027, tpl.halaqah 0): Kuliah Subuh (pagi) berkongsi kad dengan Halaqah (malam); tukar/tangguh kena Kuliah Subuh sahaja */
       if(wd===0){ const TT=((TK_S.bulanan||{})[y+"-"+m]||{}).tpl||TK_T, H=TT[5]||{}, k=TT.halaqah===0?(H.p||{})[occ(d)]:null, u=k?TK_U[k]:null;
         if(!u||base.kind==="khas") return base;
@@ -1199,7 +1208,7 @@
     refresh();  // segera (Intl KL) supaya tak menunggu rangkaian
     // tarik jadual (override/perdana/dhuha) bulan ini
     fetch('takwim-data.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{
-      if(j&&j.state){ if(j.state.perdana)TK_S.perdana=j.state.perdana; if(j.state.dhuha)TK_S.dhuha=j.state.dhuha; TK_S.overrides=j.state.overrides||{}; TK_S.tazkirah=j.state.tazkirah||{}; if(j.state.zohor)TK_S.zohor=j.state.zohor; TK_S.bulanan=j.state.bulanan||{}; TK_S.jam=j.state.jam||{}; TK_S.jumaat=j.state.jumaat||{}; TK_S.kfoto=j.state.kfoto||{}; TK_S.sesi=j.state.sesi||{}; if(j.state.ustaz) Object.assign(TK_U,j.state.ustaz); renderReminder(); renderJumaat(); }
+      if(j&&j.state){ if(j.state.perdana)TK_S.perdana=j.state.perdana; if(j.state.dhuha)TK_S.dhuha=j.state.dhuha; TK_S.overrides=j.state.overrides||{}; TK_S.tazkirah=j.state.tazkirah||{}; TK_S.pagi=j.state.pagi||{}; if(j.state.zohor)TK_S.zohor=j.state.zohor; TK_S.bulanan=j.state.bulanan||{}; TK_S.jam=j.state.jam||{}; TK_S.jumaat=j.state.jumaat||{}; TK_S.kfoto=j.state.kfoto||{}; TK_S.sesi=j.state.sesi||{}; if(j.state.ustaz) Object.assign(TK_U,j.state.ustaz); renderReminder(); renderJumaat(); }
     }).catch(()=>{});
     // anchor tarikh rasmi dari API waktu solat (kebal jam peranti salah)
     let _k=(()=>{const t=klToday();return t.y+"-"+t.m+"-"+t.d;})();
