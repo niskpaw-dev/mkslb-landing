@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Takwim Pengimarahan — MKSLB</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="takwim-versi" content="20261230.2043">
+<meta name="takwim-versi" content="20261231.2333">
 
 <!-- ════════════════════════════════════════════════════════════════════════
      TAKWIM PENGIMARAHAN — Masjid Kampung Sungai Lang Baru  ·  v3
@@ -62,6 +62,10 @@ button.ghost:hover{ box-shadow:0 4px 12px rgba(0,0,0,.35); }
 button.danger{ background:#6e2b2b; color:#f7dcdc; border:1px solid #8a3a3a; }
 
 /* segmented toggle */
+.snlist{ display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:6px 14px; margin:12px 0 4px; }
+.snlist label{ display:flex; align-items:center; gap:9px; padding:7px 0; cursor:pointer; }
+.snlist input{ width:18px; height:18px; flex:none; margin:0; }
+.head.senarai .takwim{ letter-spacing:2px; white-space:nowrap; }
 .seg{ display:flex; background:var(--ink3); border:1px solid var(--line); border-radius:11px; padding:3px; gap:3px; }
 .seg button{ background:transparent; color:var(--paper-dim); box-shadow:none; padding:7px 16px; }
 .seg button:hover{ transform:none; box-shadow:none; color:var(--paper); }
@@ -468,6 +472,7 @@ button.danger{ background:#6e2b2b; color:#f7dcdc; border:1px solid #8a3a3a; }
     <button id="btnSolat" class="ghost" title="Import jadual waktu solat SGR03 tahunan (cth sgr03-2027.json)">🕌 Waktu Solat</button>
     <input type="file" id="fileSolat" accept=".json" style="display:none">
     <button id="btnPng" class="ghost">⬇️ PNG</button>
+    <button id="btnSenarai" class="ghost" title="Muat turun poster bulan ini untuk penceramah bertauliah sahaja (gambar sahaja; jadual, TV dan Terbit tidak berubah)">📋 Bertauliah</button>
     <button id="btnTv" class="ghost" title="Saluran TV masjid (mySolatime)">📺 TV</button>
     <button id="btnTg" class="ghost" title="Posting kumpulan Telegram + Page Facebook (bot Imarah MKSLB)">✈️ Telegram</button>
     <button id="btnTerbit">🌐 Terbit</button>
@@ -537,7 +542,7 @@ button.danger{ background:#6e2b2b; color:#f7dcdc; border:1px solid #8a3a3a; }
     <div id="poster">
       <div class="head">
         <div class="head-left">
-          <div class="takwim">TAKWIM</div>
+          <div class="takwim" id="hdrTakwim">TAKWIM</div>
           <div class="peng">Pengimarahan</div>
           <div class="bulan" id="hdrBulan">BULAN 2026</div>
         </div>
@@ -797,6 +802,14 @@ button.danger{ background:#6e2b2b; color:#f7dcdc; border:1px solid #8a3a3a; }
 </div>
 
 <!-- MODAL: pengurus foto -->
+<div id="senaraiModal" class="modal hidden">
+  <div class="mbox">
+    <h3>📋 Senarai penceramah bertauliah</h3>
+    <div class="ctx" id="snCtx"></div>
+    <div id="snList" class="snlist"></div>
+    <div class="mactions"><button class="ghost" id="snTutup" type="button">Tutup</button><button id="snMuat" type="button">⬇️ Muat turun PNG</button></div>
+  </div>
+</div>
 <div id="dataModal" class="modal hidden">
   <div class="mbox dbox">
     <h3>👥 Data Takwim</h3>
@@ -1262,13 +1275,37 @@ function describeContent(c){
   return "Kosong";
 }
 
+/* Senarai ikut penceramah (31 Dis): tapis sel semasa jana PNG sahaja. SARING = Set nama paparan yang dikecualikan;
+   null = paparan biasa. Pilihan disimpan dalam STATE.senaraiKecuali (repo data peribadi, tidak dieksport ke landing). */
+let SARING=null;
+function saringSel(c){
+  if(!SARING || !SARING.size || !c) return c;
+  const buang=p=>SARING.has(p.name) || (p.asal && [...SARING].some(n=>describeShort(p.asal).includes(n)));
+  if(c.kind==="lecture" || c.kind==="tangguh") return buang(c)?{kind:"empty"}:c;
+  if(c.kind!=="split") return c;
+  const L=c.parts.filter(p=>!buang(p));
+  if(L.length===c.parts.length) return c;
+  if(!L.length) return {kind:"empty"};
+  if(L.length>1) return {kind:"split",parts:L};
+  const q=L[0];
+  if(q.kahfi) return {kind:"kahfi"};
+  if(q.tangguh) return {kind:"tangguh",asal:q.asal,sebab:q.sebab};
+  return {kind:"lecture",jenis:"maghrib",...q,label:q.title==="Kuliah Subuh"?"":q.label};
+}
+function senaraiNama(){
+  const S=new Set(), y=STATE.tahun, m=STATE.bulan;
+  for(let d=1;d<=new Date(y,m,0).getDate();d++){ const c=resolveCell(d);
+    (c.kind==="split"?c.parts:c.kind==="lecture"?[c]:[]).forEach(p=>{ if(p.name && !p.tangguh) S.add(p.name); }); }
+  return [...S].sort((a,b)=>a.localeCompare(b));
+}
+
 /* ╔═══ RENDER BULANAN ═══╗ */
 function buildWeeks(){
   const y=STATE.tahun, m=STATE.bulan-1;
   const firstDow=new Date(y,m,1).getDay(), days=new Date(y,m+1,0).getDate();
   const flat=[];
   for(let i=0;i<firstDow;i++) flat.push(null);
-  for(let d=1;d<=days;d++) flat.push({day:d,content:resolveCell(d)});
+  for(let d=1;d<=days;d++) flat.push({day:d,content:saringSel(resolveCell(d))});
   while(flat.length%7!==0) flat.push(null);
   const weeks=[]; for(let i=0;i<flat.length;i+=7) weeks.push(flat.slice(i,i+7));
   if(STATE.compact5 && weeks.length===6){
@@ -2860,6 +2897,27 @@ function fitPreview(){
   scaler.style.height=(h*scale)+"px";
   document.getElementById("poster").style.transformOrigin="top left";
 }
+function openSenarai(){
+  const K=new Set(STATE.senaraiKecuali||[]), B=$("snList"); B.replaceChildren();
+  $("snCtx").textContent=titleCase(BULAN_PENUH[STATE.bulan-1])+" "+STATE.tahun+" · Tanda penceramah yang bertauliah sahaja. Pilihan diingat untuk bulan seterusnya. Gambar sahaja: jadual, TV, Telegram dan Terbit tidak berubah.";
+  senaraiNama().forEach(n=>{ const l=document.createElement("label"), i=document.createElement("input"), t=document.createElement("span");
+    i.type="checkbox"; i.checked=!K.has(n); i.dataset.n=n; t.textContent=n; l.append(i,t); B.appendChild(l); });
+  $("senaraiModal").classList.remove("hidden");
+}
+async function muatSenarai(){
+  const btn=$("snMuat"), K=new Set(STATE.senaraiKecuali||[]);
+  $("snList").querySelectorAll("input").forEach(i=> i.checked?K.delete(i.dataset.n):K.add(i.dataset.n));
+  const baru=[...K].sort(); if(JSON.stringify(baru)!==JSON.stringify(STATE.senaraiKecuali||[])){ STATE.senaraiKecuali=baru; saveState(); }
+  btn.disabled=true; setStatus("Menjana senarai bertauliah…",true);
+  const H=$("hdrTakwim"), asal=H.textContent;
+  try{
+    SARING=K; H.textContent="SENARAI PENCERAMAH BERTAULIAH"; H.closest(".head").classList.add("senarai"); renderMonth();
+    let cv; try{ cv=await renderPosterCanvas(2); }catch(e){ console.warn("Skala 2 gagal, guna skala 1:",e); cv=await renderPosterCanvas(1,true); }
+    const a=document.createElement("a"); a.download="senarai-bertauliah-"+BULAN_RINGKAS[STATE.bulan-1].toLowerCase()+"-"+STATE.tahun+".png"; a.href=cv.toDataURL("image/png"); a.click();
+    $("senaraiModal").classList.add("hidden"); setStatus("Siap ✓ — senarai bertauliah dimuat turun.");
+  }catch(e){ console.error(e); setStatus("Ralat semasa jana senarai — cuba lagi.",true); }
+  finally{ SARING=null; H.textContent=asal; H.closest(".head").classList.remove("senarai"); renderMonth(); btn.disabled=false; }
+}
 const EXPORT_SCALE=2;  /* 2 → supersample tajam. 3=lagi tajam · 1=laju */
 async function exportPng(){
   const btn=$("btnPng"), scaler=$("scaler");
@@ -3319,6 +3377,9 @@ renderAll();
 SIG_STATE=sigState();
 window.addEventListener("resize",fitPreview);
 $("btnPng").addEventListener("click",exportPng);
+$("btnSenarai").addEventListener("click",openSenarai);
+$("snTutup").addEventListener("click",()=>$("senaraiModal").classList.add("hidden"));
+$("snMuat").addEventListener("click",muatSenarai);
 $("btnTerbit").addEventListener("click",terbit);
 /* pautan terus dari bot Imarah: #khutbah=2026-11-6 → buka ruang tajuk khutbah hari itu */
 async function bukaPautan(){
