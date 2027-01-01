@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=1920">
 <meta name="robots" content="noindex">
-<meta name="overlay-versi" content="20270101.1">
+<meta name="overlay-versi" content="20270101.2">
 <title>Ticker siaran MKSLB</title>
 <!-- Ticker sahaja, untuk Browser Source OBS 1920 x 90 (X 0, Y 990). Dikongsi semua scene melalui Add Existing.
+     WAJIB: Use custom frame rate = 50 (dua kali FPS OBS 25). Pada 25, ±1 bingkai sesaat terlepas giliran OBS; pada 50, 99.4% tepat (rakaman 1 Jan 2027).
      Dikawal dari bahagian Ticker di dock /overlay/?mod=operator (localStorage + BroadcastChannel yang sama).
      Enjin, teks asal dan rupa SAMA dengan ticker terbina dalam /overlay/index.html; ubah kedua-duanya serentak. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -41,8 +42,8 @@ html,body{width:1920px;height:90px;overflow:hidden;background:transparent}
   /* Gerakan dikunci pada bingkai, bukan pada masa: setiap bingkai OBS bergerak bilangan piksel bulat yang sama (25 FPS x 2 px).
      Animasi ikut masa memberi langkah tak sekata (1, 2, 3 px) bila bingkai tiba awal atau lewat beberapa ms, dan itu nampak sangkut.
      Jam PC hanya menentukan titik mula dan membetulkan perbezaan > 0.25 s, supaya teks tetap bersambung antara scene. */
-  var KUNCI_FPS = 'mkslb-tik-fps', tikFps = 25, tikLebar = 0, tikX = 0, tikRaf = 0, tikLepas = 0, tikJum = 0, tikBil = 0, tikDuga = 0, tikKejar = false;
-  try { tikFps = Math.min(240, Math.max(5, +localStorage.getItem(KUNCI_FPS) || 25)); } catch(e) {}
+  var KUNCI_FPS = 'mkslb-tik-fps-asing', tikFps = 50, tikLebar = 0, tikX = 0, tikRaf = 0, tikLepas = 0, tikJum = 0, tikBil = 0, tikDuga = 0, tikKejar = false;
+  try { tikFps = Math.min(240, Math.max(5, +localStorage.getItem(KUNCI_FPS) || 50)); } catch(e) {}
   function langkahTik(){ return Math.max(1, Math.round(TIK_LAJU / tikFps)); }
   function sasarTik(){ return Math.floor(Date.now() / 1000 * tikFps) * langkahTik() % tikLebar; }
   function letakTik(){ $('tik-landasan').style.transform = 'translate3d(' + -tikX + 'px,0,0)'; }
